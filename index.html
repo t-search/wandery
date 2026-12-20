@@ -23,8 +23,8 @@ button:disabled{opacity:.4}
 header{display:flex;align-items:center;gap:8px;background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top) + 4px) 10px 4px}
 header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .ts{background:#fff;color:#aa003e;font-weight:800;font-size:11.9px;text-decoration:none;border-radius:8px;padding:6px 10px;line-height:1}
-#opBtn{min-height:28px;padding:0 16px;border-radius:8px;background:#fff;color:var(--g);font-weight:700;font-size:14px;line-height:1}
-#opBtn.on{background:var(--o);color:#fff}
+.hb{min-height:28px;padding:0 12px;border-radius:8px;background:#fff;color:var(--g);font-weight:700;font-size:14px;line-height:1}
+.hb.on{background:var(--o);color:#fff}
 
 #mapWrap{flex:1;min-height:0;position:relative}
 #mapWrap.hide{display:none}
@@ -42,6 +42,25 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .fbar .k{font-size:13px;color:var(--sub);padding:0 4px}
 .fbar .k b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
 .hide{display:none!important}
+.rpt{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--o);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.rpt.last{background:var(--o)}
+#pMain .seg{margin:0 0 8px}
+#pMain .seg button{min-height:34px;font-size:14px}
+#pMain .row button{font-size:13px;padding:0 2px;white-space:nowrap}
+#bErase.on{background:var(--o);color:#fff}
+.cal{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+.calH{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calH b{font-size:17px}
+.calH button{background:none;min-height:40px;font-size:20px;color:var(--sub);padding:0 14px}
+.calG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.calG .w{font-size:12px;color:var(--sub);padding:4px 0}
+.calG .w:first-child{color:#c92a2a}.calG .w:last-child{color:#1971c2}
+.calG button{min-height:46px;padding:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:16px;color:var(--ink)}
+.calG button:disabled{color:#c5cbc7;opacity:1}
+.calG button.today span{background:var(--g);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:700}
+.calG button i{width:6px;height:6px;border-radius:50%;background:transparent}
+.calG button.has i{background:var(--o)}
+.calN{font-size:13px;color:var(--sub);margin:8px 2px 0}
 .dateRow{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:4px}
 .dateRow button{background:none;min-height:40px;font-weight:700}
 .dateRow .arrow{color:var(--sub);font-size:18px;padding:0 10px}
@@ -77,8 +96,8 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .ver{text-align:center;color:var(--sub);font-size:13px;margin-top:16px}
 
 nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border-radius:0;color:var(--sub);font-size:15px;min-height:52px}
-nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
+nav button{flex:1;background:none;border-radius:0;color:var(--sub);font-size:13px;min-height:30px;padding:0}
+nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:2000}
 #sheet.open{display:flex}
@@ -91,6 +110,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 #pMain .row button{padding:0 6px;font-size:15px}
 .here{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35)}
 #locBtn{position:absolute;right:10px;top:84px;z-index:900;width:34px;height:34px;min-height:0;padding:0;border-radius:4px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
+#locBtn.on{background:#e7f0fd;border-color:#1a73e8}
 #done{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #done.on{display:block}
 .pinH{width:30px;height:30px;border-radius:8px;background:var(--g);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center}
@@ -109,7 +129,8 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .lab{font-size:14px;color:var(--sub);margin:4px 0 6px}
 .tnow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .tnow .e{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.tnow button{min-height:36px;margin-left:auto;font-size:14px}
+.tnow button{min-height:36px;font-size:14px;padding:0 14px}
+.tnow button:first-of-type{margin-left:auto}
 .item .ie{margin-right:10px;flex:0 0 auto}
 .bd{display:inline-grid;place-items:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);flex:0 0 auto;line-height:1}
 .bd.h{border-radius:8px}
@@ -129,14 +150,15 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .seg{display:flex;gap:6px;margin-bottom:12px}
 .seg button{flex:1;min-height:40px;background:#eef1ee;color:var(--sub)}
 .seg button.on{background:var(--g);color:#fff;font-weight:700}
-#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,30,25,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:2100;display:none;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);background:rgba(20,30,25,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:2100;display:none;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
 
 <header>
   <h1>Wandery</h1>
-  <button id="opBtn">操作</button>
+  <button class="hb" id="hRoute">ルート</button>
+  <button class="hb" id="hMark">マーク</button>
   <a class="ts" href="https://t-search.github.io/">T-SEARCH</a>
 </header>
 
@@ -153,18 +175,15 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
       <button class="arrow" id="nextD" aria-label="次の日">›</button>
       <input type="date" id="dateIn">
     </div>
-    <div class="nums">
-      <span>この日 <b id="nDay">0.00</b> km</span>
-      <span>累計 <b id="nAll">0.00</b> km</span>
-    </div>
-    <div class="row">
-      <button class="go" id="bPaint">塗る</button>
-      <button class="light" id="bPin">印</button>
+    <div class="seg"><button id="scDay" class="on">この日</button><button id="scAll">全期間</button></div>
+    <div class="row" id="drawRow">
+      <button class="light" id="bUndo" disabled>1つ戻す</button>
+      <button class="light" id="bErase">線を消す</button>
       <button class="light" id="bNote">メモ・写真</button>
+      <button class="dark" id="bStop">終わる</button>
     </div>
   </div>
   <!-- 塗っているあいだ／印を置くあいだの小さいバー -->
-  <div class="fbar" id="paintBar"><span class="k">この日 <b id="pbKm">0.00</b> km</span><button class="light" id="bUndo" disabled>1つ戻す</button><button class="dark" id="bStop">塗り終わる</button></div>
   <div class="fbar" id="pinBar"><button class="light" id="bPinNo">やめる</button></div>
   <button id="locBtn" aria-label="現在地"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2.4"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="#1a73e8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
@@ -172,12 +191,11 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 <!-- 1日の記録 -->
 <div id="pDay" class="panel hide">
   <h2 id="dTitle"></h2>
-  <div class="km" id="dKm"></div>
   <textarea id="memo" placeholder="メモ"></textarea>
   <div class="photos" id="photos"></div>
   <div class="row">
     <button class="light" id="dBack">戻る</button>
-    <button class="go" id="dPaint">この日を塗る</button>
+    <button class="go" id="dPaint">この日のルートを引く</button>
   </div>
   <div class="row" style="margin-top:8px"><button class="warn" id="dDel">この日の記録を削除</button></div>
 </div>
@@ -200,7 +218,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.20k';
+const VER = '2026.12.20l';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -454,17 +472,16 @@ async function findSeg(ll) {
 
 /* ========== 記録データ ========== */
 const segs = new Map();  // id → {id, pts, len}
-const days = new Map();  // date → {date, segIds, memo, photos}
+const days = new Map();  // date → {date, segIds, lines, memo, photos}（segIds は前の塗り方、lines は点をつないだ線）
 let curDate = today();
-const undo = [];
 
-const getDay = d => days.get(d) || {date: d, segIds: [], memo: '', photos: []};
+const getDay = d => { const x = days.get(d) || {date: d, segIds: [], memo: '', photos: []}; if (!x.lines) x.lines = []; return x; };
 async function saveDay(day) {
-  if (!day.segIds.length && !day.memo.trim() && !day.photos.length) { days.delete(day.date); await DB.del('days', day.date); }
+  if (!day.segIds.length && !(day.lines || []).length && !day.memo.trim() && !day.photos.length) { days.delete(day.date); await DB.del('days', day.date); }
   else { days.set(day.date, day); await DB.put('days', day); }
 }
 const lenOf = ids => [...new Set(ids)].reduce((s, id) => s + (segs.get(id)?.len || 0), 0);
-const allIds = () => { const s = new Set(); for (const d of days.values()) d.segIds.forEach(i => s.add(i)); return [...s]; };
+const hasRoute = d => d && (d.segIds.length || (d.lines || []).length);
 
 /* ========== 地図 ========== */
 let saved = {};
@@ -480,14 +497,23 @@ map.on('moveend', () => { try { localStorage.setItem('wandery_view', JSON.string
 const renderer = L.canvas({padding: .5});
 const paintLayer = L.layerGroup().addTo(map);
 const weight = () => { const z = map.getZoom(); return z >= 18 ? 9 : z >= 17 ? 7 : z >= 16 ? 6 : z >= 15 ? 5 : z >= 13 ? 4 : 3; };
-let showIds = () => allIds();
+// 地図に出すルート：ふだんは出さない（マークだけ）。ルート中は「この日」か「全期間」、記録の1日を開いたときはその日
+let scope = 'day';
+function visibleDays() {
+  if (view === 'day' && dayView) return [getDay(dayView)];
+  if (painting) return scope === 'all' ? [...days.values()] : [getDay(curDate)];
+  return [];
+}
+const LINE = w => ({color: '#ff6b00', weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false});
 function render() {
   paintLayer.clearLayers();
-  const w = weight();
-  for (const id of showIds()) {
-    const s = segs.get(id);
-    if (s) L.polyline(s.pts, {color: '#ff6b00', weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false}).addTo(paintLayer);
+  const w = weight(), ids = new Set();
+  for (const d of visibleDays()) {
+    d.segIds.forEach(i => ids.add(i));
+    for (const l of d.lines || []) L.polyline(l.pts, LINE(w)).addTo(paintLayer);
   }
+  for (const id of ids) { const sg = segs.get(id); if (sg) L.polyline(sg.pts, LINE(w)).addTo(paintLayer); }
+  drawDraft();
 }
 function pinScale(z = map.getZoom()) {
   const c = map.getContainer().classList;
@@ -506,59 +532,168 @@ map.on('zoom', () => { if (map.getContainer().classList.contains('pinch')) pinSc
 map.getContainer().addEventListener('touchstart', e => { if (e.touches.length > 1) map.getContainer().classList.add('pinch'); }, {passive: true});
 map.getContainer().addEventListener('touchend', e => { if (e.touches.length < 2) { map.getContainer().classList.remove('pinch'); pinScale(); } }, {passive: true});
 
-/* ========== 塗る ========== */
-let painting = false;
+/* ========== ルートを引く ========== */
+// 点を順にタップ → 2点がどちらも道路の上なら道なり（一番近い道筋）、どちらかが外れていれば直線で結ぶ
+let painting = false, erasing = false, working = false;
+let rd = null;   // 引いている途中 {pts:[[緯度,経度]], road:[道路の上か], legs:[[点列]]}
+const draftLayer = L.layerGroup().addTo(map);
+function banner() {
+  const d = dparse(curDate), name = curDate === today() ? '今日' : `${d.getMonth() + 1}月${d.getDate()}日`;
+  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? '消す線をタップ' : `${name}：歩いた所を順にタップ`;
+}
 function setPainting(on) {
+  if (!on && painting) finishDraft();
   painting = on;
   if (on) setPinMode(false);
-  if (on) setOp(false);
-  $('paintBar').classList.toggle('on', on);
-  const d = dparse(curDate);
-  $('banner').textContent = (curDate === today() ? '今日' : `${d.getMonth() + 1}月${d.getDate()}日`) + 'の歩いた道をタップ';
-  $('banner').classList.toggle('on', on);
+  if (!on) { erasing = false; scope = 'day'; }
+  $('pMain').classList.toggle('open', on);
+  $('hRoute').classList.toggle('on', on);
+  $('scDay').classList.toggle('on', scope === 'day'); $('scAll').classList.toggle('on', scope === 'all');
+  $('bErase').classList.toggle('on', erasing);
+  $('drawRow').style.visibility = scope === 'all' ? 'hidden' : '';
+  banner(); $('banner').classList.toggle('on', on);
   on ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
-  $('bUndo').disabled = !undo.length;
+  updUndo(); render();
 }
-let working = false;
+const updUndo = () => { $('bUndo').disabled = !(rd && rd.pts.length); };
+$('scDay').onclick = () => { scope = 'day'; setPainting(true); };
+$('scAll').onclick = () => { finishDraft(); scope = 'all'; erasing = false; setPainting(true); };
+$('bErase').onclick = () => { finishDraft(); erasing = !erasing; setPainting(true); };
+
+// 道路に吸い付ける：近くの道の線分と、その上のいちばん近い点
+function snap(p) {
+  const mpp = 40075016 * Math.cos(p[0] * Math.PI / 180) / (256 * 2 ** map.getZoom());
+  const maxM = Math.max(6, 22 * mpp);
+  const c = Math.cos(p[0] * Math.PI / 180), X = q => (q[1] - p[1]) * c * 111320, Y = q => (q[0] - p[0]) * 110540;
+  let best = null, bd = maxM;
+  for (const [a, set] of adj) {
+    const pa = node.get(a), ax = X(pa), ay = Y(pa);
+    for (const b of set) {
+      if (b < a) continue;
+      const pb = node.get(b), dx = X(pb) - ax, dy = Y(pb) - ay, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      const d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (d < bd) { bd = d; best = {a, b, pt: [pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1])]}; }
+    }
+  }
+  return best;
+}
+// 2点のまわりの道のデータを読む（間が離れていれば間のタイルも。多すぎるときは控えめに）
+async function tilesFor(a, b) {
+  const [x1, y1] = tileXY(...a), [x2, y2] = tileXY(...b);
+  const xs = [Math.min(x1, x2) - 1, Math.max(x1, x2) + 1], ys = [Math.min(y1, y2) - 1, Math.max(y1, y2) + 1];
+  if ((xs[1] - xs[0] + 1) * (ys[1] - ys[0] + 1) > 64) { await loadAround(x1, y1); await loadAround(x2, y2); return; }
+  const ps = []; for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++) ps.push(loadTile(x, y));
+  await Promise.all(ps);
+}
+// 道のつながりの上で一番近い道筋（ダイクストラ法）
+function shortest(sa, sb) {
+  const same = (sa.a === sb.a && sa.b === sb.b) || (sa.a === sb.b && sa.b === sb.a);
+  const P = k => k === 'S' ? sa.pt : k === 'T' ? sb.pt : node.get(k);
+  const nb = k => {
+    if (k === 'S') { const r = [sa.a, sa.b]; if (same) r.push('T'); return r; }
+    const r = [...(adj.get(k) || [])]; if (k === sb.a || k === sb.b) r.push('T'); return r;
+  };
+  const dist = new Map([['S', 0]]), prev = new Map(), heap = [[0, 'S']], done = new Set();
+  const push = it => { heap.push(it); let i = heap.length - 1; while (i) { const j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
+  let n = 0;
+  while (heap.length && n++ < 300000) {
+    const [d, k] = pop();
+    if (done.has(k)) continue; done.add(k);
+    if (k === 'T') break;
+    for (const q of nb(k)) {
+      const nd = d + hav(P(k), P(q));
+      if (nd < (dist.get(q) ?? Infinity)) { dist.set(q, nd); prev.set(q, k); push([nd, q]); }
+    }
+  }
+  if (!prev.has('T')) return null;
+  const path = []; for (let k = 'T'; k; k = prev.get(k)) path.push(P(k));
+  return path.reverse();
+}
+const r6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
+async function legPath(i) {   // 点 i-1 から点 i までの線
+  const a = rd.pts[i - 1], b = rd.pts[i];
+  if (!rd.road[i - 1] || !rd.road[i]) return [a, b];
+  await tilesFor(a, b);
+  const sa = snap(a), sb = snap(b);
+  const path = sa && sb && shortest(sa, sb);
+  if (!path) { toast('道でつながらないので直線で結びました'); return [a, b]; }
+  return path.map(r6);
+}
+async function placePoint(p) {   // 道路の近くなら道路の上に置く
+  await loadAround(...tileXY(...p));
+  const sn = snap(p);
+  return sn ? {pt: r6(sn.pt), road: true} : {pt: r6(p), road: false};
+}
+function drawDraft() {
+  draftLayer.clearLayers();
+  if (!rd) return;
+  const w = weight();
+  for (const lg of rd.legs) if (lg) L.polyline(lg, {...LINE(w), dashArray: `${w * 1.4} ${w * 1.1}`}).addTo(draftLayer);
+  rd.pts.forEach((p, i) => {
+    const m = L.marker(p, {draggable: true, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt${i === rd.pts.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
+    m.on('dragend', async () => {   // 点を動かしたら、前後の線を引き直す
+      const ll = m.getLatLng(), r = await placePoint([ll.lat, ll.lng]);
+      rd.pts[i] = r.pt; rd.road[i] = r.road;
+      busy(true);
+      try {
+        if (i > 0) rd.legs[i - 1] = await legPath(i);
+        if (i < rd.pts.length - 1) rd.legs[i] = await legPath(i + 1);
+      } finally { busy(false); drawDraft(); }
+    });
+  });
+}
+const busy = on => { working = on; $('busy').style.display = on ? 'block' : 'none'; };
+async function finishDraft() {   // 引き終わり：区間をつないで1本の線としてその日に保存
+  const d = rd; rd = null; draftLayer.clearLayers(); updUndo();
+  if (!d || d.pts.length < 2) return;
+  const pts = [];
+  for (const lg of d.legs) for (const q of lg || []) { const l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q); }
+  if (pts.length < 2) return;
+  const day = getDay(curDate);
+  day.lines.push({id: 'l' + Date.now(), pts});
+  await saveDay(day); render(); toast('ルートを保存しました');
+}
+// 線を消す：タップした所に一番近い線（この日の分）
+function eraseAt(p) {
+  const day = getDay(curDate), c = Math.cos(p[0] * Math.PI / 180);
+  const mpp = 40075016 * c / (256 * 2 ** map.getZoom()), tol = Math.max(8, 16 * mpp);
+  const X = q => (q[1] - p[1]) * c * 111320, Y = q => (q[0] - p[0]) * 110540;
+  const dLine = pts => { let m = Infinity; for (let i = 1; i < pts.length; i++) { const ax = X(pts[i - 1]), ay = Y(pts[i - 1]), dx = X(pts[i]) - ax, dy = Y(pts[i]) - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0; m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return m; };
+  let best = null, bd = tol;
+  day.lines.forEach((l, i) => { const d = dLine(l.pts); if (d < bd) { bd = d; best = {kind: 'line', i}; } });
+  day.segIds.forEach((id, i) => { const sg = segs.get(id); if (sg) { const d = dLine(sg.pts); if (d < bd) { bd = d; best = {kind: 'seg', i}; } } });
+  if (!best) { toast('近くにこの日の線がありません'); return; }
+  ask('この線を削除しますか？', '削除する', 'やめる', 'warn').then(async ok => {
+    if (!ok) return;
+    if (best.kind === 'line') day.lines.splice(best.i, 1); else day.segIds.splice(best.i, 1);
+    await saveDay(day); render(); toast('削除しました');
+  });
+}
 map.on('click', async e => {
-  if (opOpen) { setOp(false); return; }   // 操作画面が開いているときは閉じるだけ
   if (pinMode) { placePin(e.latlng); return; }
   if (!painting || working) return;
+  if (scope === 'all') { toast('引くときは「この日」にしてください'); return; }
+  const p = [e.latlng.lat, e.latlng.lng];
+  if (erasing) { eraseAt(p); return; }
   if (map.getZoom() < 15) { toast('もう少し拡大してからタップしてください'); return; }
-  working = true; $('busy').style.display = 'block';
+  busy(true);
   try {
-    const {seg, ok} = await findSeg(e.latlng);
-    if (!seg) { toast(ok ? '近くに道が見つかりません' : '道のデータを読み込めませんでした'); return; }
-    const day = getDay(curDate), i = day.segIds.indexOf(seg.id);
-    if (i >= 0) { day.segIds.splice(i, 1); undo.push({date: curDate, id: seg.id, op: 'add'}); }
-    else {
-      if (!segs.has(seg.id)) { const s = {id: seg.id, pts: seg.pts, len: seg.len}; segs.set(s.id, s); await DB.put('segs', s); }
-      day.segIds.push(seg.id); undo.push({date: curDate, id: seg.id, op: 'remove'});
-    }
-    await saveDay(day);
-    render(); updateNums(); $('bUndo').disabled = false;
-  } finally { working = false; $('busy').style.display = 'none'; }
+    const r = await placePoint(p);
+    if (!rd) rd = {pts: [], road: [], legs: []};
+    rd.pts.push(r.pt); rd.road.push(r.road);
+    if (rd.pts.length > 1) rd.legs.push(await legPath(rd.pts.length - 1));
+  } finally { busy(false); drawDraft(); updUndo(); }
 });
-$('bPaint').onclick = () => setPainting(true);
+// 上のバーの「ルート」、下の「終わる」（どちらも引いた線を保存して終わる）
+$('hRoute').onclick = () => { if (view !== 'map') { listFrom = false; show('map'); } setPainting(!painting); };
 $('bStop').onclick = () => setPainting(false);
-
-/* ========== 操作ボタン（操作画面のポップアップ） ========== */
-let opOpen = false;
-function setOp(on) {
-  opOpen = on;
-  $('pMain').classList.toggle('open', on);
-  $('opBtn').classList.toggle('on', on);
-  $('opBtn').textContent = on ? '閉じる' : '操作';
-  if (on) { if (painting) setPainting(false); if (pinMode) setPinMode(false); }
-}
-$('opBtn').onclick = () => { if (view !== 'map') { listFrom = false; show('map'); } setOp(!opOpen); };
-$('bUndo').onclick = async () => {
-  const u = undo.pop(); if (!u) return;
-  const day = getDay(u.date);
-  if (u.op === 'remove') day.segIds = day.segIds.filter(x => x !== u.id);
-  else day.segIds.push(u.id);
-  await saveDay(day);
-  render(); updateNums(); $('bUndo').disabled = !undo.length;
+$('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取り消す
+  if (!rd || !rd.pts.length) return;
+  rd.pts.pop(); rd.road.pop(); rd.legs.pop();
+  if (!rd.pts.length) rd = null;
+  drawDraft(); updUndo();
 };
 
 /* ========== 印（自宅・場所） ========== */
@@ -650,13 +785,14 @@ let pinMode = false;
 function setPinMode(on) {
   pinMode = on;
   $('pinBar').classList.toggle('on', on);
+  $('hMark').classList.toggle('on', on);
   if (on) {
     if (painting) setPainting(false);
     $('banner').textContent = '印を置く場所をタップ';
     $('banner').classList.add('on');
   } else if (!painting) $('banner').classList.remove('on');
 }
-$('bPin').onclick = () => { setOp(false); setPinMode(true); };
+$('hMark').onclick = () => { if (view !== 'map') { listFrom = false; show('map'); } setPinMode(!pinMode); };
 $('bPinNo').onclick = () => setPinMode(false);
 
 function closeSheet() { $('sheet').classList.remove('open'); }
@@ -712,7 +848,7 @@ function editType(t, onSaved, onCancel) {
   if (t) $('tDel').onclick = async () => {
     const used = [...pins.values()].filter(p => p.type === t.id);
     closeSheet();
-    if (!await ask(`種類「${t.name}」を削除しますか？${used.length ? `\nこの種類の印 ${used.length} 個は「その他」になります。` : ''}`, '削除する', 'やめる', 'dark')) return;
+    if (!await ask(`種類「${t.name}」を削除しますか？${used.length ? `\nこの種類の印 ${used.length} 個は「その他」になります。` : ''}`, '削除する', 'やめる', 'warn')) return;
     for (const p of used) { p.type = 'other'; await DB.put('pins', p); }
     ctypes.delete(t.id); await DB.del('types', t.id); drawPins();
     if (view === 'list') renderList();
@@ -723,25 +859,28 @@ function editType(t, onSaved, onCancel) {
 let draft = null;
 function editPin(p, isNew) {
   draft = {...p, photos: [...p.photos]};
-  const t = typeOf(draft);
-  $('sheetBox').innerHTML = `<h3>${isNew ? '印を置く' : '印を直す'}</h3>
-    <div class="tnow">${badge(t, 30)}${esc(t.name)}<button class="light" id="pType">種類を変える</button></div>
-    <div class="tgrid" id="pTypes" style="display:none">${allTypes().map(x => tBtn(x, x.id === t.id)).join('')}<button id="pNewT"><span class="e n">＋</span>作る</button></div>
-    <input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">
+  const isHome = draft.kind === 'home', t = typeOf(draft);
+  // 上に種類（変えたいときは削除して置き直す）
+  $('sheetBox').innerHTML = `${isNew ? '<h3>印を置く</h3>' : ''}
+    <div class="tnow">${isHome ? homeBadge(30) : badge(t, 30)}${isHome ? '自宅' : esc(t.name)}${isNew ? '' : '<button class="light" id="pMove">移動</button><button class="warn" id="pDel">削除</button>'}</div>
+    ${isHome ? '' : `<input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">`}
     <textarea id="pMemo" placeholder="メモ">${esc(draft.memo)}</textarea>
     <div class="photos" id="pPhotos"></div>
-    <div class="row"><button class="light" id="pNo">やめる</button><button class="go" id="pOk">保存</button></div>`;
+    <div class="row"><button class="go" id="pOk">保存</button><button class="light" id="pNo">閉じる</button></div>`;
   $('sheet').classList.add('open');
   drawDraftPhotos();
-  const keep = () => { draft.name = $('pName').value; draft.memo = $('pMemo').value; };
-  $('pType').onclick = () => { const g = $('pTypes'); g.style.display = g.style.display === 'none' ? '' : 'none'; };
-  $('pTypes').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { keep(); draft.type = b.dataset.t; editPin(draft, isNew); });
-  $('pNewT').onclick = () => { keep(); const d = draft; editType(null, nt => { d.type = nt.id; editPin(d, isNew); }, () => editPin(d, isNew)); };
+  const take = () => { if (!isHome) draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value; };
   $('pNo').onclick = () => { draft = null; closeSheet(); };
-  $('pOk').onclick = async () => {
-    draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value;
-    const d = draft; draft = null; await savePin(d); closeSheet(); toast('保存しました');
-  };
+  $('pOk').onclick = async () => { take(); const d = draft; draft = null; await savePin(d); closeSheet(); toast('保存しました'); };
+  if (!isNew) {
+    // 移動：書きかけの名前・メモは保存してから動かす
+    $('pMove').onclick = async () => { take(); const d = draft; draft = null; await savePin(d); closeSheet(); startMove(d.id); };
+    $('pDel').onclick = async () => {
+      const id = draft.id, name = p.name; closeSheet(); draft = null;
+      if (!await ask(`「${name}」の印を削除しますか？`, '削除する', 'やめる', 'warn')) return;
+      pins.delete(id); await DB.del('pins', id); drawPins(); toast('削除しました');
+    };
+  }
 }
 function drawDraftPhotos() {
   $('pPhotos').innerHTML = draft.photos.map((ph, i) => `<img src="${ph}" data-i="${i}" alt="">`).join('') + '<button class="add" id="pAdd">＋写真</button>';
@@ -755,23 +894,7 @@ function askInline(msg) { return Promise.resolve(window.confirm ? confirm(msg) :
 function openPin(id) {
   const p = pins.get(id); if (!p) return;
   setPainting(false); setPinMode(false);
-  const isHome = p.kind === 'home', t = typeOf(p);
-  $('sheetBox').innerHTML = `<h3 class="ttl">${isHome ? homeBadge(28) : badge(t, 28)}${esc(p.name)}</h3>
-    ${!isHome && p.name !== t.name ? `<div class="lab">${esc(t.name)}</div>` : ''}
-    ${p.memo ? `<p class="pm">${esc(p.memo)}</p>` : ''}
-    ${p.photos.length ? `<div class="photos">${p.photos.map((ph, i) => `<img src="${ph}" data-i="${i}" alt="">`).join('')}</div>` : ''}
-    <div class="row">${isHome ? '' : '<button class="light" id="oEdit">直す</button>'}<button class="light" id="oMove">動かす</button><button class="warn" id="oDel">削除</button></div>
-    <div class="row" style="margin-top:8px"><button class="light" id="oClose">閉じる</button></div>`;
-  $('sheet').classList.add('open');
-  $('sheetBox').querySelectorAll('.photos img').forEach(im => im.onclick = () => { $('vImg').src = p.photos[+im.dataset.i]; $('vDel').style.display = 'none'; $('viewer').classList.add('open'); });
-  $('oClose').onclick = closeSheet;
-  if (!isHome) $('oEdit').onclick = () => editPin(p, false);
-  $('oMove').onclick = () => { closeSheet(); startMove(id); };
-  $('oDel').onclick = async () => {
-    closeSheet();
-    if (!await ask(`「${p.name}」の印を削除しますか？`, '削除する', 'やめる', 'dark')) return;
-    pins.delete(id); await DB.del('pins', id); drawPins(); toast('削除しました');
-  };
+  editPin(p, false);   // 印をタップしたら、すぐ詳細の画面
 }
 let moving = null;
 function startMove(id) {
@@ -798,6 +921,8 @@ function pinListHtml() {
 /* ========== 現在地（ボタンを押したときだけ） ========== */
 let hereMk = null, hereCircle = null;
 $('locBtn').onclick = () => {
+  // 表示中にもう一度押したら、地図はそのままで現在地の表示だけ消す
+  if (hereMk) { map.removeLayer(hereMk); map.removeLayer(hereCircle); hereMk = hereCircle = null; $('locBtn').classList.remove('on'); return; }
   if (!('geolocation' in navigator)) { toast('この端末では現在地が使えません'); return; }
   toast('現在地を調べています…');
   navigator.geolocation.getCurrentPosition(p => {
@@ -806,6 +931,7 @@ $('locBtn').onclick = () => {
       hereMk = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="here"></div>', iconSize: [18, 18]}), interactive: false, zIndexOffset: 2000}).addTo(map);
       hereCircle = L.circle(ll, {radius: acc, color: '#1a73e8', weight: 1, fillOpacity: .1, interactive: false}).addTo(map);
     } else { hereMk.setLatLng(ll); hereCircle.setLatLng(ll).setRadius(acc); }
+    $('locBtn').classList.add('on');
     map.setView(ll, Math.max(map.getZoom(), 17));
     $('toast').style.display = 'none';
   }, e => toast(e.code === 1 ? '位置情報の利用が許可されていません' : '現在地が分かりませんでした'),
@@ -814,13 +940,14 @@ $('locBtn').onclick = () => {
 
 /* ========== 日付 ========== */
 function setDate(d) {
+  if (painting && rd) finishDraft();   // 引きかけは前の日付のまま保存
   curDate = d; $('dateBtn').textContent = dlabel(d);
+  if (painting) setPainting(true);   // 上の案内と線をその日に
   $('nextD').disabled = d >= today();
   updateNums();
 }
 function updateNums() {
-  $('nDay').textContent = $('pbKm').textContent = km(lenOf(getDay(curDate).segIds));
-  $('nAll').textContent = km(lenOf(allIds()));
+  // 距離の表示はやめた（2026-12-20）。塗った道の長さのデータは残してある
 }
 const shift = n => { const d = dparse(curDate); d.setDate(d.getDate() + n); if (dstr(d) <= today()) setDate(dstr(d)); };
 $('prevD').onclick = () => shift(-1);
@@ -834,11 +961,10 @@ function openDay(d) {
   dayView = d; setPainting(false); show('day');
   const day = getDay(d);
   $('dTitle').textContent = dlabel(d);
-  $('dKm').textContent = `この日 ${km(lenOf(day.segIds))} km`;
   $('memo').value = day.memo;
   drawPhotos();
-  showIds = () => getDay(dayView).segIds; render();
-  const pts = day.segIds.flatMap(id => segs.get(id)?.pts || []);
+  render();
+  const pts = day.segIds.flatMap(id => segs.get(id)?.pts || []).concat(day.lines.flatMap(l => l.pts));
   setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); }, 0);
 }
 function drawPhotos() {
@@ -876,23 +1002,23 @@ let vIdx = 0;
 function openViewer(i) { vIdx = i; $('vDel').style.display = ''; $('vImg').src = getDay(dayView).photos[i]; $('viewer').classList.add('open'); }
 $('vClose').onclick = () => $('viewer').classList.remove('open');
 $('vDel').onclick = async () => {
-  if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'dark')) return;
+  if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'warn')) return;
   const day = getDay(dayView); day.photos.splice(vIdx, 1); await saveDay(day);
   $('viewer').classList.remove('open'); drawPhotos();
 };
-$('bNote').onclick = () => { setOp(false); listFrom = false; openDay(curDate); };
+$('bNote').onclick = () => { listFrom = false; openDay(curDate); };
 $('dBack').onclick = () => show(listFrom ? 'list' : 'map');
 $('dPaint').onclick = () => { setDate(dayView); show('map'); setPainting(true); };
 $('dDel').onclick = async () => {
-  if (!await ask(`${dlabel(dayView)} の記録（塗った道・メモ・写真）を削除しますか？元に戻せません。`, '削除する', 'やめる', 'dark')) return;
+  if (!await ask(`${dlabel(dayView)} の記録（ルート・メモ・写真）を削除しますか？元に戻せません。`, '削除する', 'やめる', 'warn')) return;
   days.delete(dayView); await DB.del('days', dayView);
-  undo.length = 0; toast('削除しました'); show(listFrom ? 'list' : 'map');
+  toast('削除しました'); show(listFrom ? 'list' : 'map');
 };
 
 /* ========== 記録の一覧 ========== */
-let listFrom = false, listKind = 'days';
+let listFrom = false, listKind = 'days', calMonth = today().slice(0, 7);
 function renderList() {
-  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">散歩</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">印</button></div>`;
+  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">印</button></div>`;
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
     $('pList').innerHTML = segBar + pinListHtml() + `<div class="sub2">自分で作った種類</div>` +
@@ -906,13 +1032,19 @@ function renderList() {
     });
     wireSeg(); return;
   }
-  const ds = [...days.values()].sort((a, b) => a.date < b.date ? 1 : -1);
-  $('pList').innerHTML = segBar + (ds.length ? ds.map(d => `
-    <button class="item" data-d="${d.date}">
-      <div><div class="d">${dlabel(d.date)}</div><div class="m">${d.photos.length ? `写真 ${d.photos.length}　` : ''}${esc(d.memo.split('\n')[0] || '')}</div></div>
-      <div class="k">${km(lenOf(d.segIds))}<small style="font-size:13px"> km</small></div>
-    </button>`).join('') : '<p class="empty">まだ記録がありません</p>');
+  // カレンダー：今日に印、記録のある日に点。日をタップするとその日の詳細
+  const [cy, cm] = calMonth.split('-').map(Number), first = new Date(cy, cm - 1, 1), nd = new Date(cy, cm, 0).getDate(), t = today();
+  let cells = '日月火水木金土'.split('').map(w => `<div class="w">${w}</div>`).join('');
+  for (let i = 0; i < first.getDay(); i++) cells += '<div></div>';
+  for (let d = 1; d <= nd; d++) {
+    const ds = `${cy}-${pad(cm)}-${pad(d)}`, dy = days.get(ds);
+    cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${dy ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
+  }
+  const isNow = calMonth >= t.slice(0, 7);
+  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><p class="calN">オレンジの点は記録のある日です</p>`;
   $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
+  const mv = n => { const x = new Date(cy, cm - 1 + n, 1); calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; renderList(); };
+  $('cPrev').onclick = () => mv(-1); $('cNext').onclick = () => mv(1);
   wireSeg();
 }
 function wireSeg() {
@@ -922,19 +1054,13 @@ function wireSeg() {
 
 /* ========== 実績 ========== */
 function renderStats() {
-  const ids = allIds(), t = today(), ym = t.slice(0, 7), y = t.slice(0, 4);
-  const pick = f => [...days.values()].filter(d => f(d.date)).flatMap(d => d.segIds);
-  const walked = [...days.values()].filter(d => d.segIds.length);
-  let best = null; for (const d of walked) { const l = lenOf(d.segIds); if (!best || l > best.l) best = {d: d.date, l}; }
+  const walked = [...days.values()].filter(hasRoute);
+  const nLines = walked.reduce((s, d) => s + d.segIds.length + (d.lines || []).length, 0);
   $('pStats').innerHTML = `
-    <div class="big"><div class="l">これまでに塗った道</div><div class="v">${km(lenOf(ids))}<small>km</small></div></div>
     <div class="grid2">
-      <div class="big"><div class="l">今月</div><div class="v">${km(lenOf(pick(d => d.startsWith(ym))))}<small>km</small></div></div>
-      <div class="big"><div class="l">今年</div><div class="v">${km(lenOf(pick(d => d.startsWith(y))))}<small>km</small></div></div>
       <div class="big"><div class="l">歩いた日</div><div class="v">${walked.length}<small>日</small></div></div>
-      <div class="big"><div class="l">塗った道の数</div><div class="v">${ids.length}<small>本</small></div></div>
+      <div class="big"><div class="l">引いたルート</div><div class="v">${nLines}<small>本</small></div></div>
     </div>
-    ${best ? `<div class="big"><div class="l">一番多く塗った日</div><div class="v" style="font-size:22px">${dlabel(best.d)}　${km(best.l)} km</div></div>` : ''}
     <div class="row" style="margin-top:6px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
     <div class="ver">ver ${VER}</div>`;
   $('bBackup').onclick = backup;
@@ -942,11 +1068,22 @@ function renderStats() {
 }
 function backup() {
   const data = {app: 'wandery', v: 3, segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()]};
+  const blob = new Blob([JSON.stringify(data)], {type: 'application/json'}), fname = `wandery-${today()}.json`;
+  // スマホは共有の画面（「ファイルに保存」など）を1回で出す。できないとき（PCなど）はダウンロード
+  // タイトルを渡すと iOS の「ファイルに保存」で余分なテキストができるため、ファイルだけを渡す（Pick Pon と同じ）
+  try {
+    const file = new File([blob], fname, {type: 'application/json'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      navigator.share({files: [file]}).then(() => toast('保存しました')).catch(() => {});
+      return;
+    }
+  } catch (e) {}
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
-  a.download = `wandery-${today()}.json`;
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('保存しました');
 }
 $('restoreIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
@@ -961,7 +1098,7 @@ $('restoreIn').onchange = async e => {
     for (const p of data.pins || []) { pins.set(p.id, p); await DB.put('pins', p); }
     for (const t of data.types || []) { ctypes.set(t.id, t); await DB.put('types', t); }
     drawPins();
-    undo.length = 0; toast('復元しました'); renderStats(); updateNums();
+    toast('復元しました'); renderStats(); updateNums();
   } catch (err) { toast('このファイルは読み込めません'); }
 };
 
@@ -969,7 +1106,8 @@ $('restoreIn').onchange = async e => {
 let view = 'map';
 function show(v) {
   view = v;
-  if (v !== 'map') { setPinMode(false); setOp(false); }
+  if (v !== 'map') setPinMode(false);
+  $('hRoute').classList.toggle('hide', v !== 'map'); $('hMark').classList.toggle('hide', v !== 'map');
   $('tMap').classList.toggle('on', v === 'map' || (v === 'day' && !listFrom));
   $('tList').classList.toggle('on', v === 'list' || (v === 'day' && listFrom));
   $('tStats').classList.toggle('on', v === 'stats');
@@ -977,7 +1115,8 @@ function show(v) {
   $('pDay').classList.toggle('hide', v !== 'day');
   $('pList').classList.toggle('hide', v !== 'list');
   $('pStats').classList.toggle('hide', v !== 'stats');
-  if (v !== 'day') { showIds = () => allIds(); render(); dayView = null; }
+  if (v !== 'day') dayView = null;
+  render();
   if (v === 'map') { updateNums(); setTimeout(() => map.invalidateSize(), 0); }
   if (v === 'list') renderList();
   if (v === 'stats') renderStats();
