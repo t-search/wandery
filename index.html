@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wandery">
+<meta name="theme-color" content="#2b679a">
+<title>Wandery</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--g:#2b679a;--o:#ff6b00;--bg:#f6f7f5;--ink:#1b1f1d;--sub:#66706b;--line:#dde2de}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:46px;padding:0 12px}
+button:disabled{opacity:.4}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px}
+header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.01em}
+.ts{background:#fff;color:#aa003e;font-weight:800;font-size:11.9px;text-decoration:none;border-radius:8px;padding:6px 10px;line-height:1}
+
+#mapWrap{flex:1;min-height:0;position:relative}
+#mapWrap.hide{display:none}
+#map{position:absolute;inset:0;background:#e9ece8}
+#banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:900;background:var(--o);color:#fff;font-weight:700;font-size:14px;padding:6px 14px;border-radius:20px;display:none;white-space:nowrap}
+#banner.on{display:block}
+#busy{position:absolute;top:10px;left:10px;z-index:900;background:rgba(255,255,255,.95);font-size:13px;padding:5px 10px;border-radius:14px;display:none}
+
+.panel{background:#fff;border-top:1px solid var(--line);padding:10px 14px}
+.hide{display:none!important}
+.dateRow{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:4px}
+.dateRow button{background:none;min-height:40px;font-weight:700}
+.dateRow .arrow{color:var(--sub);font-size:18px;padding:0 10px}
+#dateIn{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.nums{display:flex;justify-content:center;gap:18px;font-size:14px;color:var(--sub);margin-bottom:8px}
+.nums b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+.go{background:var(--o);color:#fff;font-weight:700}
+.dark{background:var(--g);color:#fff;font-weight:700}
+.light{background:#eef1ee;color:var(--ink)}
+.warn{background:#fff;color:#b42318;border:1px solid #f1c4c0}
+
+#pDay{max-height:52%;overflow-y:auto}
+#pDay h2{font-size:17px;margin:0 0 2px;text-align:center}
+#pDay .km{text-align:center;color:var(--sub);font-size:14px;margin-bottom:8px}
+#memo{width:100%;font:16px/1.5 inherit;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;min-height:70px}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.photos .add{aspect-ratio:1;border:2px dashed var(--line);background:none;color:var(--sub);border-radius:8px;font-size:14px;min-height:0}
+
+.page{flex:1;overflow-y:auto;padding:12px 14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;text-align:left;min-height:0}
+.item .d{font-weight:700}
+.item .m{font-size:14px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .k{font-size:20px;font-weight:700;color:var(--o);white-space:nowrap}
+.empty{color:var(--sub);text-align:center;margin-top:40px}
+.big{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+.big .l{font-size:14px;color:var(--sub)}
+.big .v{font-size:34px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.big .v small{font-size:16px;font-weight:600;margin-left:4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ver{text-align:center;color:var(--sub);font-size:13px;margin-top:16px}
+
+nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border-radius:0;color:var(--sub);font-size:15px;min-height:52px}
+nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
+
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:2000}
+#sheet.open{display:flex}
+#sheet .box{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+#sheet p{margin:0 0 12px;font-size:17px}
+#viewer{position:fixed;inset:0;background:#000;z-index:2050;display:none;flex-direction:column}
+#viewer.open{display:flex}
+#viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
+#viewer .row{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+#pMain .row button{padding:0 6px;font-size:15px}
+.here{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35)}
+#locBtn{position:absolute;right:10px;top:84px;z-index:900;width:34px;height:34px;min-height:0;padding:0;border-radius:4px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
+#done{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#done.on{display:block}
+.pinH{width:30px;height:30px;border-radius:8px;background:var(--g);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center}
+.pinP{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center;font-size:16px;line-height:1}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.tgrid button{min-height:62px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#eef1ee;color:var(--ink);font-size:11px;line-height:1.2;white-space:nowrap;letter-spacing:-.3px}
+.tgrid .e{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1;border:2px solid #fff}
+.tgrid .e.h{border-radius:8px;background:var(--g)}
+.tgrid .e.n{background:none;border:2px dashed var(--sub);color:var(--sub);font-size:20px}
+.tgrid button.on{outline:3px solid var(--o);outline-offset:-3px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pick button{width:40px;height:40px;min-height:0;padding:0;font-size:20px;background:#eef1ee;border-radius:10px}
+.pick button.on{outline:3px solid var(--o);outline-offset:-3px}
+.pick .c{border:2px solid #fff}
+.lab{font-size:14px;color:var(--sub);margin:4px 0 6px}
+.tnow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tnow .e{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tnow button{min-height:36px;margin-left:auto;font-size:14px}
+.item .ie{font-size:20px;margin-right:8px}
+.sub2{font-size:15px;font-weight:700;color:var(--sub);margin:18px 0 8px}
+.pinH,.pinP{transform:scale(var(--ps,1));transition:transform .25s cubic-bezier(0,0,.25,1),opacity .25s}
+.pinch .pinH,.pinch .pinP{transition:opacity .25s}
+.tiny .pinP{font-size:0}
+.tiny .pinH svg{display:none}
+.nopin .pinH,.nopin .pinP{opacity:0;pointer-events:none}
+.moving .pinH,.moving .pinP{outline:3px solid var(--o);outline-offset:2px}
+#sheet input[type=text]{width:100%;font:16px/1.5 inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+#sheet textarea{width:100%;font:16px/1.5 inherit;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:70px;resize:vertical}
+#sheet h3{margin:0 0 6px;font-size:18px}
+#sheet .pm{white-space:pre-wrap;margin:0 0 8px;color:var(--ink)}
+#sheet .box{max-height:85vh;overflow-y:auto}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;min-height:40px;background:#eef1ee;color:var(--sub)}
+.seg button.on{background:var(--g);color:#fff;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,30,25,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:2100;display:none;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Wandery</h1>
+  <a class="ts" href="https://t-search.github.io/">T-SEARCH</a>
+</header>
+
+<div id="mapWrap">
+  <div id="map"></div>
+  <div id="banner">歩いた道をタップ</div>
+  <div id="busy">道を読み込み中…</div>
+  <button class="dark" id="done">完了</button>
+  <button id="locBtn" aria-label="現在地"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2.4"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="#1a73e8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+</div>
+
+<!-- 地図の下：その日の操作 -->
+<div id="pMain" class="panel">
+  <div class="dateRow">
+    <button class="arrow" id="prevD" aria-label="前の日">‹</button>
+    <button id="dateBtn"></button>
+    <button class="arrow" id="nextD" aria-label="次の日">›</button>
+    <input type="date" id="dateIn">
+  </div>
+  <div class="nums">
+    <span>この日 <b id="nDay">0.00</b> km</span>
+    <span>累計 <b id="nAll">0.00</b> km</span>
+  </div>
+  <div class="row">
+    <button class="go" id="bPaint">塗る</button>
+    <button class="light" id="bPin">印</button>
+    <button class="light" id="bUndo" disabled>1つ戻す</button>
+    <button class="light" id="bNote">メモ・写真</button>
+  </div>
+</div>
+
+<!-- 1日の記録 -->
+<div id="pDay" class="panel hide">
+  <h2 id="dTitle"></h2>
+  <div class="km" id="dKm"></div>
+  <textarea id="memo" placeholder="メモ"></textarea>
+  <div class="photos" id="photos"></div>
+  <div class="row">
+    <button class="light" id="dBack">戻る</button>
+    <button class="go" id="dPaint">この日を塗る</button>
+  </div>
+  <div class="row" style="margin-top:8px"><button class="warn" id="dDel">この日の記録を削除</button></div>
+</div>
+
+<div id="pList" class="page hide"></div>
+<div id="pStats" class="page hide"></div>
+
+<nav>
+  <button id="tMap" class="on">地図</button>
+  <button id="tList">記録</button>
+  <button id="tStats">実績</button>
+</nav>
+
+<div id="sheet"><div class="box" id="sheetBox"></div></div>
+<div id="viewer"><img id="vImg" alt=""><div class="row"><button class="light" id="vClose">閉じる</button><button class="warn" id="vDel">この写真を削除</button></div></div>
+<div id="toast"></div>
+<input type="file" id="photoIn" accept="image/*" multiple hidden>
+<input type="file" id="restoreIn" accept=".json,application/json" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const VER = '2026.12.20h';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ========== 保存（IndexedDB） ========== */
+const DB = (() => {
+  let p;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('wandery', 3);
+    r.onupgradeneeded = () => {
+      const d = r.result, has = n => d.objectStoreNames.contains(n);
+      if (!has('segs')) d.createObjectStore('segs', {keyPath: 'id'});   // 塗った道のかたち
+      if (!has('days')) d.createObjectStore('days', {keyPath: 'date'}); // 1日の記録
+      if (!has('pins')) d.createObjectStore('pins', {keyPath: 'id'});   // 印（自宅・場所）
+      if (!has('types')) d.createObjectStore('types', {keyPath: 'id'}); // 自分で作った印の種類
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const tx = async (store, mode, fn) => {
+    const d = await open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, mode), r = fn(t.objectStore(store));
+      t.oncomplete = () => res(r ? r.result : undefined);
+      t.onerror = () => rej(t.error);
+    });
+  };
+  return {
+    all: s => tx(s, 'readonly', o => o.getAll()),
+    put: (s, v) => tx(s, 'readwrite', o => o.put(v)),
+    del: (s, k) => tx(s, 'readwrite', o => o.delete(k)),
+    clear: s => tx(s, 'readwrite', o => o.clear())
+  };
+})();
+
+/* ========== 日付・計算 ========== */
+const WD = '日月火水木金土';
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dparse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dlabel = s => { const d = dparse(s); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${WD[d.getDay()]})`; };
+const today = () => dstr(new Date());
+const km = m => (m / 1000).toFixed(2);
+function hav(a, b) {
+  const r = x => x * Math.PI / 180, dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2500);
+}
+function ask(msg, ok, cancel = 'やめる', okClass = 'go') {
+  $('sheetBox').innerHTML = `<p>${esc(msg)}</p><div class="row"><button class="light" id="sNo">${esc(cancel)}</button><button class="${okClass}" id="sYes">${esc(ok)}</button></div>`;
+  $('sheet').classList.add('open');
+  return new Promise(res => {
+    $('sNo').onclick = () => { $('sheet').classList.remove('open'); res(false); };
+    $('sYes').onclick = () => { $('sheet').classList.remove('open'); res(true); };
+  });
+}
+
+/* ========== 国土地理院ベクトルタイル（道のデータ）を読む ========== */
+// Mapbox Vector Tile（pbf）を読む小さな読み取り器
+class PB {
+  constructor(u8) { this.b = u8; this.p = 0; this.v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); }
+  get end() { return this.p >= this.b.length; }
+  varint() { let r = 0, s = 1, c; do { c = this.b[this.p++]; r += (c & 0x7f) * s; s *= 128; } while (c & 0x80); return r; }
+  bytes() { const l = this.varint(), v = this.b.subarray(this.p, this.p + l); this.p += l; return v; }
+  str() { return new TextDecoder().decode(this.bytes()); }
+  skip(w) { if (w === 0) this.varint(); else if (w === 1) this.p += 8; else if (w === 2) this.p += this.varint(); else if (w === 5) this.p += 4; }
+  packed() { const l = this.varint(), e = this.p + l, out = []; while (this.p < e) out.push(this.varint()); return out; }
+}
+function readValue(u8) {
+  const r = new PB(u8); let v = null;
+  while (!r.end) {
+    const t = r.varint(), f = t >> 3, w = t & 7;
+    if (f === 1) v = r.str();
+    else if (f === 2) { v = r.v.getFloat32(r.p, true); r.p += 4; }
+    else if (f === 3) { v = r.v.getFloat64(r.p, true); r.p += 8; }
+    else if (f === 4 || f === 5) v = r.varint();
+    else if (f === 6) { const n = r.varint(); v = n % 2 ? -(n + 1) / 2 : n / 2; }
+    else if (f === 7) v = !!r.varint();
+    else r.skip(w);
+  }
+  return v;
+}
+function readLayer(u8) {
+  const r = new PB(u8), L = {name: '', extent: 4096, keys: [], vals: [], feats: []};
+  while (!r.end) {
+    const t = r.varint(), f = t >> 3, w = t & 7;
+    if (f === 1) L.name = r.str();
+    else if (f === 2) L.feats.push(r.bytes());
+    else if (f === 3) L.keys.push(r.str());
+    else if (f === 4) L.vals.push(readValue(r.bytes()));
+    else if (f === 5) L.extent = r.varint();
+    else r.skip(w);
+  }
+  return L;
+}
+function readFeature(u8, L) {
+  const r = new PB(u8), F = {type: 0, props: {}, geom: []};
+  while (!r.end) {
+    const t = r.varint(), f = t >> 3, w = t & 7;
+    if (f === 2) { const tg = r.packed(); for (let i = 0; i + 1 < tg.length; i += 2) F.props[L.keys[tg[i]]] = L.vals[tg[i + 1]]; }
+    else if (f === 3) F.type = r.varint();
+    else if (f === 4) F.geom = r.packed();
+    else r.skip(w);
+  }
+  return F;
+}
+function lines(geom) {  // 線のジオメトリをタイル座標の点列にする
+  const out = []; let x = 0, y = 0, cur = null, i = 0;
+  const zz = n => (n >>> 1) ^ -(n & 1);
+  while (i < geom.length) {
+    const c = geom[i++], id = c & 7, n = c >> 3;
+    if (id === 1 || id === 2) {
+      for (let k = 0; k < n; k++) {
+        x += zz(geom[i++]); y += zz(geom[i++]);
+        if (id === 1) { cur = []; out.push(cur); }
+        cur.push([x, y]);
+      }
+    }
+  }
+  return out;
+}
+function clip(a, b, E) {  // 線分をタイルの枠で切る（Liang-Barsky）
+  let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [p, q] of [[-dx, a[0]], [dx, E - a[0]], [-dy, a[1]], [dy, E - a[1]]]) {
+    if (p === 0) { if (q < 0) return null; }
+    else { const t = q / p; if (p < 0) { if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; } }
+  }
+  return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]];
+}
+
+/* 道のつながり（グラフ） */
+const Z = 16;
+const node = new Map();   // 点のキー → [緯度, 経度]
+const adj = new Map();    // 点のキー → つながる点のキー
+const tiles = new Map();  // 読み込んだタイル
+const K = p => Math.round(p[0] * 1e5) + ',' + Math.round(p[1] * 1e5);
+function addEdge(p, q) {
+  const a = K(p), b = K(q);
+  if (a === b) return;
+  if (!node.has(a)) node.set(a, p);
+  if (!node.has(b)) node.set(b, q);
+  if (!adj.has(a)) adj.set(a, new Set());
+  if (!adj.has(b)) adj.set(b, new Set());
+  adj.get(a).add(b); adj.get(b).add(a);
+}
+function tileXY(lat, lng) {
+  const n = 2 ** Z, r = lat * Math.PI / 180;
+  return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)];
+}
+async function gunzipIfNeeded(buf) {
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0x1f && u8[1] === 0x8b && 'DecompressionStream' in window) {
+    const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  return u8;
+}
+function addTile(tx, ty, u8) {
+  const r = new PB(u8);
+  while (!r.end) {
+    const t = r.varint();
+    if ((t >> 3) !== 3) { r.skip(t & 7); continue; }
+    const L = readLayer(r.bytes());
+    if (L.name !== 'road') continue;
+    const feats = L.feats.map(f => readFeature(f, L)).filter(f => f.type === 2);
+    const center = feats.filter(f => 'rdCtg' in f.props);   // 道路中心線だけを使う
+    const use = center.length ? center : feats;
+    const E = L.extent, n = 2 ** Z;
+    const ll = ([x, y]) => {
+      const fx = (tx + x / E) / n, fy = (ty + y / E) / n;
+      return [Math.atan(Math.sinh(Math.PI * (1 - 2 * fy))) * 180 / Math.PI, fx * 360 - 180];
+    };
+    for (const f of use) for (const line of lines(f.geom)) {
+      for (let i = 1; i < line.length; i++) {
+        const c = clip(line[i - 1], line[i], E);
+        if (c) addEdge(ll(c[0]), ll(c[1]));
+      }
+    }
+  }
+}
+function loadTile(x, y) {
+  const k = x + '/' + y;
+  if (!tiles.has(k)) {
+    tiles.set(k, fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/${Z}/${x}/${y}.pbf`)
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(b => b ? gunzipIfNeeded(b) : null)
+      .then(u8 => { if (u8) addTile(x, y, u8); return true; })
+      .catch(() => { tiles.delete(k); return false; }));
+  }
+  return tiles.get(k);
+}
+async function loadAround(x, y) {
+  const ps = [];
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) ps.push(loadTile(x + dx, y + dy));
+  return (await Promise.all(ps)).every(Boolean);
+}
+
+/* タップした所の道を、交差点から交差点まで取り出す */
+function nearestEdge(ll, maxM) {
+  const c = Math.cos(ll.lat * Math.PI / 180), X = p => (p[1] - ll.lng) * c * 111320, Y = p => (p[0] - ll.lat) * 110540;
+  let best = null, bd = maxM;
+  for (const [a, set] of adj) {
+    const pa = node.get(a), ax = X(pa), ay = Y(pa);
+    for (const b of set) {
+      if (b < a) continue;
+      const pb = node.get(b), bx = X(pb), by = Y(pb), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      const d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (d < bd) { bd = d; best = [a, b]; }
+    }
+  }
+  return best;
+}
+function walk(prev, cur) {
+  const path = [cur], seen = new Set([prev, cur]);
+  while (adj.get(cur) && adj.get(cur).size === 2) {
+    const nxt = [...adj.get(cur)].find(k => k !== prev);
+    if (!nxt || seen.has(nxt)) { if (nxt) path.push(nxt); break; }
+    seen.add(nxt); prev = cur; cur = nxt; path.push(cur);
+  }
+  return path;
+}
+function segFrom(edge) {
+  const [a, b] = edge;
+  const keys = walk(b, a).reverse().concat(walk(a, b));
+  const pts = keys.map(k => node.get(k).map(v => +v.toFixed(6)));
+  let len = 0; for (let i = 1; i < pts.length; i++) len += hav(pts[i - 1], pts[i]);
+  const ends = [keys[0], keys[keys.length - 1]].sort();
+  return {id: `${ends[0]}|${ends[1]}|${Math.round(len)}`, pts, len, keys};
+}
+async function findSeg(ll) {
+  const mpp = 40075016 * Math.cos(ll.lat * Math.PI / 180) / (256 * 2 ** map.getZoom());
+  const maxM = Math.max(6, 24 * mpp);
+  let ok = await loadAround(...tileXY(ll.lat, ll.lng));
+  let edge = nearestEdge(ll, maxM);
+  if (!edge) return {seg: null, ok};
+  let seg = segFrom(edge);
+  for (let i = 0; i < 3; i++) {   // 端が読み込み範囲の外へ続くときは、隣のタイルも読む
+    const before = tiles.size;
+    for (const k of [seg.keys[0], seg.keys[seg.keys.length - 1]]) {
+      if ((adj.get(k)?.size || 0) <= 1) await loadAround(...tileXY(...node.get(k)));
+    }
+    if (tiles.size === before) break;
+    seg = segFrom(nearestEdge(ll, maxM) || edge);
+  }
+  return {seg, ok};
+}
+
+/* ========== 記録データ ========== */
+const segs = new Map();  // id → {id, pts, len}
+const days = new Map();  // date → {date, segIds, memo, photos}
+let curDate = today();
+const undo = [];
+
+const getDay = d => days.get(d) || {date: d, segIds: [], memo: '', photos: []};
+async function saveDay(day) {
+  if (!day.segIds.length && !day.memo.trim() && !day.photos.length) { days.delete(day.date); await DB.del('days', day.date); }
+  else { days.set(day.date, day); await DB.put('days', day); }
+}
+const lenOf = ids => [...new Set(ids)].reduce((s, id) => s + (segs.get(id)?.len || 0), 0);
+const allIds = () => { const s = new Set(); for (const d of days.values()) d.segIds.forEach(i => s.add(i)); return [...s]; };
+
+/* ========== 地図 ========== */
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('wandery_view') || '{}'); } catch (e) {}
+const map = L.map('map', {zoomControl: false}).setView(saved.c || [35.2232, 138.6106], saved.z || 16);
+L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+  maxZoom: 19, maxNativeZoom: 18,
+  attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
+}).addTo(map);
+L.control.zoom({position: 'topright'}).addTo(map);
+map.on('moveend', () => { try { localStorage.setItem('wandery_view', JSON.stringify({c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom()})); } catch (e) {} });
+
+const renderer = L.canvas({padding: .5});
+const paintLayer = L.layerGroup().addTo(map);
+const weight = () => { const z = map.getZoom(); return z >= 18 ? 9 : z >= 17 ? 7 : z >= 16 ? 6 : z >= 15 ? 5 : z >= 13 ? 4 : 3; };
+let showIds = () => allIds();
+function render() {
+  paintLayer.clearLayers();
+  const w = weight();
+  for (const id of showIds()) {
+    const s = segs.get(id);
+    if (s) L.polyline(s.pts, {color: '#ff6b00', weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false}).addTo(paintLayer);
+  }
+}
+function pinScale(z = map.getZoom()) {
+  const c = map.getContainer().classList;
+  // 地図の倍率にそのまま比例：18で元の大きさ、1段寄ると2倍・1段引くと半分（地図と同じ）。小さいときは絵を消す
+  const k = Math.pow(2, z - 18);
+  map.getContainer().style.setProperty('--ps', k);
+  c.toggle('tiny', k < .4);
+  c.toggle('nopin', z < 14);   // 14より引いたら印を消す（すっと薄くして消す）
+}
+pinScale();
+map.on('zoomend', () => { paintLayer.eachLayer(l => l.setStyle({weight: weight()})); pinScale(); });
+// 地図の拡大・縮小の動き（0.25秒）と同時に印も大きさを変える
+map.on('zoomanim', e => pinScale(e.zoom));
+// 指でつまんで拡大・縮小しているあいだは、指に合わせてそのまま変える
+map.on('zoom', () => { if (map.getContainer().classList.contains('pinch')) pinScale(); });
+map.getContainer().addEventListener('touchstart', e => { if (e.touches.length > 1) map.getContainer().classList.add('pinch'); }, {passive: true});
+map.getContainer().addEventListener('touchend', e => { if (e.touches.length < 2) { map.getContainer().classList.remove('pinch'); pinScale(); } }, {passive: true});
+
+/* ========== 塗る ========== */
+let painting = false;
+function setPainting(on) {
+  painting = on;
+  if (on) setPinMode(false);
+  $('bPaint').textContent = on ? '塗り終わる' : '塗る';
+  $('bPaint').className = on ? 'dark' : 'go';
+  $('banner').textContent = '歩いた道をタップ';
+  $('banner').classList.toggle('on', on);
+  on ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
+  $('bUndo').disabled = !undo.length;
+}
+let working = false;
+map.on('click', async e => {
+  if (pinMode) { placePin(e.latlng); return; }
+  if (!painting || working) return;
+  if (map.getZoom() < 15) { toast('もう少し拡大してからタップしてください'); return; }
+  working = true; $('busy').style.display = 'block';
+  try {
+    const {seg, ok} = await findSeg(e.latlng);
+    if (!seg) { toast(ok ? '近くに道が見つかりません' : '道のデータを読み込めませんでした'); return; }
+    const day = getDay(curDate), i = day.segIds.indexOf(seg.id);
+    if (i >= 0) { day.segIds.splice(i, 1); undo.push({date: curDate, id: seg.id, op: 'add'}); }
+    else {
+      if (!segs.has(seg.id)) { const s = {id: seg.id, pts: seg.pts, len: seg.len}; segs.set(s.id, s); await DB.put('segs', s); }
+      day.segIds.push(seg.id); undo.push({date: curDate, id: seg.id, op: 'remove'});
+    }
+    await saveDay(day);
+    render(); updateNums(); $('bUndo').disabled = false;
+  } finally { working = false; $('busy').style.display = 'none'; }
+});
+$('bPaint').onclick = () => setPainting(!painting);
+$('bUndo').onclick = async () => {
+  const u = undo.pop(); if (!u) return;
+  const day = getDay(u.date);
+  if (u.op === 'remove') day.segIds = day.segIds.filter(x => x !== u.id);
+  else day.segIds.push(u.id);
+  await saveDay(day);
+  render(); updateNums(); $('bUndo').disabled = !undo.length;
+};
+
+/* ========== 印（自宅・場所） ========== */
+const pins = new Map();   // id → {id, kind:'home'|'place', lat, lng, name, memo, photos}
+const pinLayer = L.layerGroup().addTo(map);
+const marks = new Map();  // id → Leaflet の印
+const HOUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>';
+/* 印の種類（type が無い古い印は「その他」） */
+const BASE_TYPES = [
+  {id: 'friend', name: '知人宅', emoji: '🏡', color: '#f59f00'},
+  {id: 'conv', name: 'コンビニ', emoji: '🏪', color: '#2f9e44'},
+  {id: 'super', name: 'スーパー', emoji: '🛒', color: '#66a80f'},
+  {id: 'drug', name: 'ドラッグストア', emoji: '💊', color: '#ae3ec9'},
+  {id: 'hosp', name: '病院', emoji: '🏥', color: '#e03131'},
+  {id: 'gs', name: 'GS', emoji: '⛽', color: '#1c7ed6'},
+  {id: 'food', name: '飲食店', emoji: '🍴', color: '#e8590c'},
+  {id: 'snack', name: 'スナック', emoji: '🍸', color: '#d6336c'},
+  {id: 'park', name: '公園', emoji: '🌳', color: '#2b8a3e'},
+  {id: 'shrine', name: '神社', emoji: '⛩️', color: '#c92a2a'},
+  {id: 'temple', name: '寺', emoji: '🛕', color: '#7048e8'}
+];
+const OTHER = {id: 'other', name: 'その他', emoji: '📍', color: '#868e96'};
+const ctypes = new Map();   // 自分で作った種類 id → {id, name, emoji, color}
+const allTypes = () => [...BASE_TYPES, ...ctypes.values(), OTHER];
+const typeOf = p => ctypes.get(p.type) || BASE_TYPES.find(t => t.id === p.type) || OTHER;
+const EMOJIS = ['📍','⭐','❤️','🏠','🏪','🛒','💊','🏥','⛽','🍴','🍸','🍺','☕','🍜','🍣','🍰','🍞','🥤','🚻','🏧','📮','🏬','🏫','📚','🏛️','🚉','🚏','🌳','⛩️','🛕','🗻','🌸','🍁','🌻','♨️','🎣','📷','🐱','🐶','🔧','⚠️'];
+const COLORS = ['#e03131','#d6336c','#ae3ec9','#7048e8','#1c7ed6','#0c8599','#2f9e44','#66a80f','#f59f00','#e8590c','#868e96','#343a40'];
+const tBtn = (t, on) => `<button data-t="${t.id}" class="${on ? 'on' : ''}"><span class="e" style="background:${t.color}">${t.emoji}</span>${esc(t.name)}</button>`;
+const pinIcon = p => {
+  if (p.kind === 'home') return L.divIcon({className: '', html: `<div class="pinH">${HOUSE}</div>`, iconSize: [30, 30], iconAnchor: [15, 15]});
+  const t = typeOf(p);
+  return L.divIcon({className: '', html: `<div class="pinP" style="background:${t.color}">${t.emoji}</div>`, iconSize: [30, 30], iconAnchor: [15, 15]});
+};
+function drawPins() {
+  pinLayer.clearLayers(); marks.clear();
+  for (const p of pins.values()) {
+    const m = L.marker([p.lat, p.lng], {icon: pinIcon(p), zIndexOffset: p.kind === 'home' ? 1000 : 500}).addTo(pinLayer);
+    m.on('click', () => { if (!moving) openPin(p.id); });
+    marks.set(p.id, m);
+  }
+}
+let pinMode = false;
+function setPinMode(on) {
+  pinMode = on;
+  $('bPin').className = on ? 'dark' : 'light';
+  if (on) {
+    if (painting) setPainting(false);
+    $('banner').textContent = '印を置く場所をタップ';
+    $('banner').classList.add('on');
+  } else if (!painting) $('banner').classList.remove('on');
+}
+$('bPin').onclick = () => setPinMode(!pinMode);
+
+function closeSheet() { $('sheet').classList.remove('open'); }
+const home = () => [...pins.values()].find(p => p.kind === 'home');
+async function savePin(p) { pins.set(p.id, p); await DB.put('pins', p); drawPins(); }
+
+function placePin(ll) {
+  setPinMode(false);
+  const newPin = type => ({id: 'p' + Date.now(), kind: 'place', type, lat: ll.lat, lng: ll.lng, name: '', memo: '', photos: []});
+  $('sheetBox').innerHTML = `<p>ここに置く印を選んでください</p>
+    <div class="tgrid">
+      <button id="kHome"><span class="e h">${HOUSE}</span>自宅</button>
+      ${allTypes().map(t => tBtn(t)).join('')}
+      <button id="kNew"><span class="e n">＋</span>作る</button>
+    </div>
+    <div class="row"><button class="light" id="kNo">やめる</button></div>`;
+  $('sheet').classList.add('open');
+  $('kNo').onclick = closeSheet;
+  $('kHome').onclick = async () => {
+    const h = home();
+    if (h) { h.lat = ll.lat; h.lng = ll.lng; await savePin(h); toast('自宅の位置を変えました'); }
+    else { await savePin({id: 'home', kind: 'home', lat: ll.lat, lng: ll.lng, name: '自宅', memo: '', photos: []}); toast('自宅を置きました'); }
+    closeSheet();
+  };
+  $('sheetBox').querySelectorAll('[data-t]').forEach(b => b.onclick = () => editPin(newPin(b.dataset.t), true));
+  $('kNew').onclick = () => editType(null, t => editPin(newPin(t.id), true), () => placePin(ll));
+}
+
+/* 自分で作る種類（新規 t=null／直す） */
+function editType(t, onSaved, onCancel) {
+  const cur = t ? {...t} : {id: 'c' + Date.now(), name: '', emoji: '⭐', color: '#f59f00'};
+  $('sheetBox').innerHTML = `<h3>${t ? '種類を直す' : '新しい種類'}</h3>
+    <input type="text" id="tName" placeholder="名前（例：自販機）" value="${esc(cur.name)}">
+    <div class="lab">絵</div><div class="pick" id="tEmo">${EMOJIS.map(e => `<button data-e="${e}" class="${e === cur.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <div class="lab">色</div><div class="pick" id="tCol">${COLORS.map(c => `<button data-c="${c}" class="c ${c === cur.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
+    <div class="row">${t ? '<button class="warn" id="tDel">削除</button>' : ''}<button class="light" id="tNo">やめる</button><button class="go" id="tOk">保存</button></div>`;
+  $('sheet').classList.add('open');
+  const mark = (box, attr, val) => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val));
+  $('tEmo').querySelectorAll('button').forEach(b => b.onclick = () => { cur.emoji = b.dataset.e; mark($('tEmo'), 'e', cur.emoji); });
+  $('tCol').querySelectorAll('button').forEach(b => b.onclick = () => { cur.color = b.dataset.c; mark($('tCol'), 'c', cur.color); });
+  $('tNo').onclick = () => onCancel ? onCancel() : closeSheet();
+  $('tOk').onclick = async () => {
+    cur.name = $('tName').value.trim();
+    if (!cur.name) { toast('名前を入れてください'); return; }
+    ctypes.set(cur.id, cur); await DB.put('types', cur); drawPins();
+    onSaved ? onSaved(cur) : closeSheet();
+  };
+  if (t) $('tDel').onclick = async () => {
+    const used = [...pins.values()].filter(p => p.type === t.id);
+    closeSheet();
+    if (!await ask(`種類「${t.name}」を削除しますか？${used.length ? `\nこの種類の印 ${used.length} 個は「その他」になります。` : ''}`, '削除する', 'やめる', 'dark')) return;
+    for (const p of used) { p.type = 'other'; await DB.put('pins', p); }
+    ctypes.delete(t.id); await DB.del('types', t.id); drawPins();
+    if (view === 'list') renderList();
+    toast('削除しました');
+  };
+}
+
+let draft = null;
+function editPin(p, isNew) {
+  draft = {...p, photos: [...p.photos]};
+  const t = typeOf(draft);
+  $('sheetBox').innerHTML = `<h3>${isNew ? '印を置く' : '印を直す'}</h3>
+    <div class="tnow"><span class="e" style="background:${t.color}">${t.emoji}</span>${esc(t.name)}<button class="light" id="pType">種類を変える</button></div>
+    <div class="tgrid" id="pTypes" style="display:none">${allTypes().map(x => tBtn(x, x.id === t.id)).join('')}<button id="pNewT"><span class="e n">＋</span>作る</button></div>
+    <input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">
+    <textarea id="pMemo" placeholder="メモ">${esc(draft.memo)}</textarea>
+    <div class="photos" id="pPhotos"></div>
+    <div class="row"><button class="light" id="pNo">やめる</button><button class="go" id="pOk">保存</button></div>`;
+  $('sheet').classList.add('open');
+  drawDraftPhotos();
+  const keep = () => { draft.name = $('pName').value; draft.memo = $('pMemo').value; };
+  $('pType').onclick = () => { const g = $('pTypes'); g.style.display = g.style.display === 'none' ? '' : 'none'; };
+  $('pTypes').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { keep(); draft.type = b.dataset.t; editPin(draft, isNew); });
+  $('pNewT').onclick = () => { keep(); const d = draft; editType(null, nt => { d.type = nt.id; editPin(d, isNew); }, () => editPin(d, isNew)); };
+  $('pNo').onclick = () => { draft = null; closeSheet(); };
+  $('pOk').onclick = async () => {
+    draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value;
+    const d = draft; draft = null; await savePin(d); closeSheet(); toast('保存しました');
+  };
+}
+function drawDraftPhotos() {
+  $('pPhotos').innerHTML = draft.photos.map((ph, i) => `<img src="${ph}" data-i="${i}" alt="">`).join('') + '<button class="add" id="pAdd">＋写真</button>';
+  $('pPhotos').querySelectorAll('img').forEach(im => im.onclick = async () => {
+    if (await askInline('この写真を外しますか？')) { draft.photos.splice(+im.dataset.i, 1); drawDraftPhotos(); }
+  });
+  $('pAdd').onclick = () => $('photoIn').click();
+}
+function askInline(msg) { return Promise.resolve(window.confirm ? confirm(msg) : true); }
+
+function openPin(id) {
+  const p = pins.get(id); if (!p) return;
+  setPainting(false); setPinMode(false);
+  const isHome = p.kind === 'home', t = typeOf(p);
+  $('sheetBox').innerHTML = `<h3>${isHome ? '' : t.emoji + ' '}${esc(p.name)}</h3>
+    ${!isHome && p.name !== t.name ? `<div class="lab">${esc(t.name)}</div>` : ''}
+    ${p.memo ? `<p class="pm">${esc(p.memo)}</p>` : ''}
+    ${p.photos.length ? `<div class="photos">${p.photos.map((ph, i) => `<img src="${ph}" data-i="${i}" alt="">`).join('')}</div>` : ''}
+    <div class="row">${isHome ? '' : '<button class="light" id="oEdit">直す</button>'}<button class="light" id="oMove">動かす</button><button class="warn" id="oDel">削除</button></div>
+    <div class="row" style="margin-top:8px"><button class="light" id="oClose">閉じる</button></div>`;
+  $('sheet').classList.add('open');
+  $('sheetBox').querySelectorAll('.photos img').forEach(im => im.onclick = () => { $('vImg').src = p.photos[+im.dataset.i]; $('vDel').style.display = 'none'; $('viewer').classList.add('open'); });
+  $('oClose').onclick = closeSheet;
+  if (!isHome) $('oEdit').onclick = () => editPin(p, false);
+  $('oMove').onclick = () => { closeSheet(); startMove(id); };
+  $('oDel').onclick = async () => {
+    closeSheet();
+    if (!await ask(`「${p.name}」の印を削除しますか？`, '削除する', 'やめる', 'dark')) return;
+    pins.delete(id); await DB.del('pins', id); drawPins(); toast('削除しました');
+  };
+}
+let moving = null;
+function startMove(id) {
+  if (view !== 'map' && view !== 'day') show('map');
+  moving = id;
+  const m = marks.get(id); m.dragging.enable(); m.getElement()?.classList.add('moving');
+  $('banner').textContent = '印を指で動かして「完了」'; $('banner').classList.add('on');
+  $('done').classList.add('on');
+}
+$('done').onclick = async () => {
+  const id = moving; moving = null;
+  const m = marks.get(id), p = pins.get(id);
+  if (m && p) { m.dragging.disable(); const ll = m.getLatLng(); p.lat = ll.lat; p.lng = ll.lng; await savePin(p); toast('動かしました'); }
+  $('done').classList.remove('on'); $('banner').classList.remove('on');
+};
+function pinListHtml() {
+  const ps = [...pins.values()].sort((a, b) => a.kind === 'home' ? -1 : b.kind === 'home' ? 1 : a.name.localeCompare(b.name, 'ja'));
+  return ps.length ? ps.map(p => `
+    <button class="item" data-p="${p.id}">
+      <div style="display:flex;align-items:center;min-width:0"><span class="ie">${p.kind === 'home' ? '🏠' : typeOf(p).emoji}</span><div style="min-width:0"><div class="d">${p.kind === 'home' ? '自宅' : esc(p.name)}</div><div class="m">${p.photos.length ? `写真 ${p.photos.length}　` : ''}${esc(p.memo.split('\n')[0] || '')}</div></div></div>
+    </button>`).join('') : '<p class="empty">まだ印がありません</p>';
+}
+
+/* ========== 現在地（ボタンを押したときだけ） ========== */
+let hereMk = null, hereCircle = null;
+$('locBtn').onclick = () => {
+  if (!('geolocation' in navigator)) { toast('この端末では現在地が使えません'); return; }
+  toast('現在地を調べています…');
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.latitude, p.coords.longitude], acc = p.coords.accuracy;
+    if (!hereMk) {
+      hereMk = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="here"></div>', iconSize: [18, 18]}), interactive: false, zIndexOffset: 2000}).addTo(map);
+      hereCircle = L.circle(ll, {radius: acc, color: '#1a73e8', weight: 1, fillOpacity: .1, interactive: false}).addTo(map);
+    } else { hereMk.setLatLng(ll); hereCircle.setLatLng(ll).setRadius(acc); }
+    map.setView(ll, Math.max(map.getZoom(), 17));
+    $('toast').style.display = 'none';
+  }, e => toast(e.code === 1 ? '位置情報の利用が許可されていません' : '現在地が分かりませんでした'),
+  {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
+};
+
+/* ========== 日付 ========== */
+function setDate(d) {
+  curDate = d; $('dateBtn').textContent = dlabel(d);
+  $('nextD').disabled = d >= today();
+  updateNums();
+}
+function updateNums() {
+  $('nDay').textContent = km(lenOf(getDay(curDate).segIds));
+  $('nAll').textContent = km(lenOf(allIds()));
+}
+const shift = n => { const d = dparse(curDate); d.setDate(d.getDate() + n); if (dstr(d) <= today()) setDate(dstr(d)); };
+$('prevD').onclick = () => shift(-1);
+$('nextD').onclick = () => shift(1);
+$('dateBtn').onclick = () => { $('dateIn').value = curDate; $('dateIn').max = today(); try { $('dateIn').showPicker(); } catch (e) { $('dateIn').click(); } };
+$('dateIn').onchange = () => { if ($('dateIn').value) setDate($('dateIn').value); };
+
+/* ========== 1日の記録（メモ・写真） ========== */
+let dayView = null;
+function openDay(d) {
+  dayView = d; setPainting(false); show('day');
+  const day = getDay(d);
+  $('dTitle').textContent = dlabel(d);
+  $('dKm').textContent = `この日 ${km(lenOf(day.segIds))} km`;
+  $('memo').value = day.memo;
+  drawPhotos();
+  showIds = () => getDay(dayView).segIds; render();
+  const pts = day.segIds.flatMap(id => segs.get(id)?.pts || []);
+  setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); }, 0);
+}
+function drawPhotos() {
+  const day = getDay(dayView);
+  $('photos').innerHTML = day.photos.map((p, i) => `<img src="${p}" data-i="${i}" alt="">`).join('') + '<button class="add" id="addPh">＋写真</button>';
+  $('photos').querySelectorAll('img').forEach(im => im.onclick = () => openViewer(+im.dataset.i));
+  $('addPh').onclick = () => $('photoIn').click();
+}
+let memoT;
+$('memo').oninput = () => { clearTimeout(memoT); memoT = setTimeout(async () => { const day = getDay(dayView); day.memo = $('memo').value; await saveDay(day); }, 400); };
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .8));
+    };
+    im.onerror = rej; im.src = u;
+  });
+}
+$('photoIn').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (draft) {
+    for (const f of files) { try { draft.photos.push(await shrink(f)); } catch (err) { toast('読み込めない写真がありました'); } }
+    drawDraftPhotos(); return;
+  }
+  const day = getDay(dayView);
+  for (const f of files) { try { day.photos.push(await shrink(f)); } catch (err) { toast('読み込めない写真がありました'); } }
+  day.memo = $('memo').value;
+  await saveDay(day); drawPhotos();
+};
+let vIdx = 0;
+function openViewer(i) { vIdx = i; $('vDel').style.display = ''; $('vImg').src = getDay(dayView).photos[i]; $('viewer').classList.add('open'); }
+$('vClose').onclick = () => $('viewer').classList.remove('open');
+$('vDel').onclick = async () => {
+  if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'dark')) return;
+  const day = getDay(dayView); day.photos.splice(vIdx, 1); await saveDay(day);
+  $('viewer').classList.remove('open'); drawPhotos();
+};
+$('bNote').onclick = () => { listFrom = false; openDay(curDate); };
+$('dBack').onclick = () => show(listFrom ? 'list' : 'map');
+$('dPaint').onclick = () => { setDate(dayView); show('map'); setPainting(true); };
+$('dDel').onclick = async () => {
+  if (!await ask(`${dlabel(dayView)} の記録（塗った道・メモ・写真）を削除しますか？元に戻せません。`, '削除する', 'やめる', 'dark')) return;
+  days.delete(dayView); await DB.del('days', dayView);
+  undo.length = 0; toast('削除しました'); show(listFrom ? 'list' : 'map');
+};
+
+/* ========== 記録の一覧 ========== */
+let listFrom = false, listKind = 'days';
+function renderList() {
+  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">散歩</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">印</button></div>`;
+  if (listKind === 'pins') {
+    const cts = [...ctypes.values()];
+    $('pList').innerHTML = segBar + pinListHtml() + `<div class="sub2">自分で作った種類</div>` +
+      (cts.length ? cts.map(t => `<button class="item" data-ct="${t.id}"><div style="display:flex;align-items:center"><span class="ie">${t.emoji}</span><div class="d">${esc(t.name)}</div></div></button>`).join('') : '') +
+      `<button class="item" id="ctNew"><div class="d" style="color:var(--sub)">＋ 種類を作る</div></button>`;
+    $('pList').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => editType(ctypes.get(b.dataset.ct), () => { closeSheet(); renderList(); }));
+    $('ctNew').onclick = () => editType(null, () => { closeSheet(); renderList(); });
+    $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+      const p = pins.get(b.dataset.p); listFrom = false; show('map');
+      setTimeout(() => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17)); openPin(p.id); }, 0);
+    });
+    wireSeg(); return;
+  }
+  const ds = [...days.values()].sort((a, b) => a.date < b.date ? 1 : -1);
+  $('pList').innerHTML = segBar + (ds.length ? ds.map(d => `
+    <button class="item" data-d="${d.date}">
+      <div><div class="d">${dlabel(d.date)}</div><div class="m">${d.photos.length ? `写真 ${d.photos.length}　` : ''}${esc(d.memo.split('\n')[0] || '')}</div></div>
+      <div class="k">${km(lenOf(d.segIds))}<small style="font-size:13px"> km</small></div>
+    </button>`).join('') : '<p class="empty">まだ記録がありません</p>');
+  $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
+  wireSeg();
+}
+function wireSeg() {
+  $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
+  $('lsPins').onclick = () => { listKind = 'pins'; renderList(); };
+}
+
+/* ========== 実績 ========== */
+function renderStats() {
+  const ids = allIds(), t = today(), ym = t.slice(0, 7), y = t.slice(0, 4);
+  const pick = f => [...days.values()].filter(d => f(d.date)).flatMap(d => d.segIds);
+  const walked = [...days.values()].filter(d => d.segIds.length);
+  let best = null; for (const d of walked) { const l = lenOf(d.segIds); if (!best || l > best.l) best = {d: d.date, l}; }
+  $('pStats').innerHTML = `
+    <div class="big"><div class="l">これまでに塗った道</div><div class="v">${km(lenOf(ids))}<small>km</small></div></div>
+    <div class="grid2">
+      <div class="big"><div class="l">今月</div><div class="v">${km(lenOf(pick(d => d.startsWith(ym))))}<small>km</small></div></div>
+      <div class="big"><div class="l">今年</div><div class="v">${km(lenOf(pick(d => d.startsWith(y))))}<small>km</small></div></div>
+      <div class="big"><div class="l">歩いた日</div><div class="v">${walked.length}<small>日</small></div></div>
+      <div class="big"><div class="l">塗った道の数</div><div class="v">${ids.length}<small>本</small></div></div>
+    </div>
+    ${best ? `<div class="big"><div class="l">一番多く塗った日</div><div class="v" style="font-size:22px">${dlabel(best.d)}　${km(best.l)} km</div></div>` : ''}
+    <div class="row" style="margin-top:6px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
+    <div class="ver">ver ${VER}</div>`;
+  $('bBackup').onclick = backup;
+  $('bRestore').onclick = () => $('restoreIn').click();
+}
+function backup() {
+  const data = {app: 'wandery', v: 3, segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()]};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type: 'application/json'}));
+  a.download = `wandery-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('restoreIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'wandery') throw 0;
+    if (!await ask('いまの記録を、このバックアップの内容に置き換えますか？', '置き換える', 'やめる', 'dark')) return;
+    await DB.clear('segs'); await DB.clear('days'); await DB.clear('pins'); await DB.clear('types'); segs.clear(); days.clear(); pins.clear(); ctypes.clear();
+    for (const s of data.segs) { segs.set(s.id, s); await DB.put('segs', s); }
+    for (const d of data.days) { days.set(d.date, d); await DB.put('days', d); }
+    for (const p of data.pins || []) { pins.set(p.id, p); await DB.put('pins', p); }
+    for (const t of data.types || []) { ctypes.set(t.id, t); await DB.put('types', t); }
+    drawPins();
+    undo.length = 0; toast('復元しました'); renderStats(); updateNums();
+  } catch (err) { toast('このファイルは読み込めません'); }
+};
+
+/* ========== 画面の切り替え ========== */
+let view = 'map';
+function show(v) {
+  view = v;
+  if (v !== 'map') setPinMode(false);
+  $('tMap').classList.toggle('on', v === 'map' || (v === 'day' && !listFrom));
+  $('tList').classList.toggle('on', v === 'list' || (v === 'day' && listFrom));
+  $('tStats').classList.toggle('on', v === 'stats');
+  $('mapWrap').classList.toggle('hide', !(v === 'map' || v === 'day'));
+  $('pMain').classList.toggle('hide', v !== 'map');
+  $('pDay').classList.toggle('hide', v !== 'day');
+  $('pList').classList.toggle('hide', v !== 'list');
+  $('pStats').classList.toggle('hide', v !== 'stats');
+  if (v !== 'day') { showIds = () => allIds(); render(); dayView = null; }
+  if (v === 'map') { updateNums(); setTimeout(() => map.invalidateSize(), 0); }
+  if (v === 'list') renderList();
+  if (v === 'stats') renderStats();
+  if (v !== 'map') setPainting(false);
+}
+$('tMap').onclick = () => { listFrom = false; show('map'); };
+$('tList').onclick = () => show('list');
+$('tStats').onclick = () => show('stats');
+
+/* ========== 起動 ========== */
+(async () => {
+  try {
+    for (const s of await DB.all('segs')) segs.set(s.id, s);
+    for (const d of await DB.all('days')) days.set(d.date, d);
+    for (const p of await DB.all('pins')) pins.set(p.id, p);
+    for (const t of await DB.all('types')) ctypes.set(t.id, t);
+  } catch (e) { toast('記録を読み込めませんでした'); }
+  setDate(today()); render(); drawPins();
+  const h = home(); if (h && !saved.c) map.setView([h.lat, h.lng], 17);
+})();
+
+// オフラインでも開けるようにし、起動のたびに GitHub の新しい版を確かめる（PCでファイルを直接開いたときは何もしない）
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // updateViaCache:'none' … 新しい版の確認(sw.js)は端末の写しを使わず、起動のたびにサーバーから取る
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => { try { reg.update(); } catch (e) {} }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
