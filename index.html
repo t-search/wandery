@@ -180,7 +180,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
       <button class="light" id="bUndo" disabled>1つ戻す</button>
       <button class="light" id="bErase">線を消す</button>
       <button class="light" id="bNote">メモ・写真</button>
-      <button class="dark" id="bStop">終わる</button>
+      <button class="dark" id="bStop">閉じる</button>
     </div>
   </div>
   <!-- 塗っているあいだ／印を置くあいだの小さいバー -->
@@ -218,7 +218,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.20l';
+const VER = '2026.12.20o';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -510,7 +510,7 @@ function render() {
   const w = weight(), ids = new Set();
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
-    for (const l of d.lines || []) L.polyline(l.pts, LINE(w)).addTo(paintLayer);
+    for (const l of d.lines || []) if (!(rd && l.id === rd.id)) L.polyline(trimSpurs(l.pts), LINE(w)).addTo(paintLayer);   // 引いている最中の線は drawDraft が描く
   }
   for (const id of ids) { const sg = segs.get(id); if (sg) L.polyline(sg.pts, LINE(w)).addTo(paintLayer); }
   drawDraft();
@@ -612,6 +612,30 @@ function shortest(sa, sb) {
   return path.reverse();
 }
 const r6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
+// でっぱりを取る：道に入ってすぐ同じ道を引き返している所（行って戻るだけの短い枝）を消す
+// 点を交差点の近くに打つと、横の道に少し吸い付いて「行って戻る」線ができるため
+function trimSpurs(pts) {
+  if (!pts || pts.length < 3) return pts;
+  const c = Math.cos(pts[0][0] * Math.PI / 180), X = q => q[1] * c * 111320, Y = q => q[0] * 110540;
+  const out = [];
+  for (const q of pts) {
+    out.push(q);
+    while (out.length >= 3) {
+      const a = out[out.length - 3], b = out[out.length - 2], d = out[out.length - 1];
+      const ux = X(b) - X(a), uy = Y(b) - Y(a), vx = X(d) - X(b), vy = Y(d) - Y(b);
+      const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+      if (lv < .5) { out.splice(out.length - 1, 1); continue; }           // 同じ所の点
+      if (lu < .5) { out.splice(out.length - 2, 1); continue; }
+      const cos = (ux * vx + uy * vy) / (lu * lv), cross = Math.abs(ux * vy - uy * vx) / (lu * lv);
+      if (cos < -.97 && cross < .25) {   // ほぼ真後ろへ引き返している
+        out.splice(out.length - 2, 1);   // 折り返しの先（でっぱりの先端）を消す
+        continue;
+      }
+      break;
+    }
+  }
+  return out;
+}
 async function legPath(i) {   // 点 i-1 から点 i までの線
   const a = rd.pts[i - 1], b = rd.pts[i];
   if (!rd.road[i - 1] || !rd.road[i]) return [a, b];
@@ -630,7 +654,7 @@ function drawDraft() {
   draftLayer.clearLayers();
   if (!rd) return;
   const w = weight();
-  for (const lg of rd.legs) if (lg) L.polyline(lg, {...LINE(w), dashArray: `${w * 1.4} ${w * 1.1}`}).addTo(draftLayer);
+  for (const lg of rd.legs) if (lg) L.polyline(trimSpurs(lg), LINE(w)).addTo(draftLayer);   // 引いている最中も実線（保存後と同じ見た目）
   rd.pts.forEach((p, i) => {
     const m = L.marker(p, {draggable: true, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt${i === rd.pts.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
     m.on('dragend', async () => {   // 点を動かしたら、前後の線を引き直す
@@ -640,20 +664,26 @@ function drawDraft() {
       try {
         if (i > 0) rd.legs[i - 1] = await legPath(i);
         if (i < rd.pts.length - 1) rd.legs[i] = await legPath(i + 1);
-      } finally { busy(false); drawDraft(); }
+      } finally { busy(false); drawDraft(); await saveDraft(rd); }
     });
   });
 }
 const busy = on => { working = on; $('busy').style.display = on ? 'block' : 'none'; };
-async function finishDraft() {   // 引き終わり：区間をつないで1本の線としてその日に保存
-  const d = rd; rd = null; draftLayer.clearLayers(); updUndo();
-  if (!d || d.pts.length < 2) return;
+// 引いた時点で保存：点を置く・動かす・1つ戻すたびに、その日の記録の線（同じ id）を書き換える
+async function saveDraft(d) {
+  if (!d) return;
   const pts = [];
   for (const lg of d.legs) for (const q of lg || []) { const l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q); }
-  if (pts.length < 2) return;
-  const day = getDay(curDate);
-  day.lines.push({id: 'l' + Date.now(), pts});
-  await saveDay(day); render(); toast('ルートを保存しました');
+  const clean = trimSpurs(pts);
+  const day = getDay(d.date), i = day.lines.findIndex(l => l.id === d.id);
+  if (clean.length >= 2) { if (i >= 0) day.lines[i].pts = clean; else day.lines.push({id: d.id, pts: clean}); }
+  else if (i >= 0) day.lines.splice(i, 1);
+  else return;
+  await saveDay(day);
+}
+async function finishDraft() {   // 引き終わり：保存はもう済んでいるので、点を消して普通の表示に戻すだけ
+  const d = rd; rd = null; draftLayer.clearLayers(); updUndo();
+  if (d) render();
 }
 // 線を消す：タップした所に一番近い線（この日の分）
 function eraseAt(p) {
@@ -681,19 +711,20 @@ map.on('click', async e => {
   busy(true);
   try {
     const r = await placePoint(p);
-    if (!rd) rd = {pts: [], road: [], legs: []};
+    if (!rd) rd = {id: 'l' + Date.now(), date: curDate, pts: [], road: [], legs: []};
     rd.pts.push(r.pt); rd.road.push(r.road);
     if (rd.pts.length > 1) rd.legs.push(await legPath(rd.pts.length - 1));
-  } finally { busy(false); drawDraft(); updUndo(); }
+  } finally { busy(false); drawDraft(); updUndo(); await saveDraft(rd); }
 });
-// 上のバーの「ルート」、下の「終わる」（どちらも引いた線を保存して終わる）
+// 上のバーの「ルート」、下の「閉じる」（線は引いた時点で保存済み。閉じるだけ）
 $('hRoute').onclick = () => { if (view !== 'map') { listFrom = false; show('map'); } setPainting(!painting); };
 $('bStop').onclick = () => setPainting(false);
 $('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取り消す
   if (!rd || !rd.pts.length) return;
-  rd.pts.pop(); rd.road.pop(); rd.legs.pop();
-  if (!rd.pts.length) rd = null;
-  drawDraft(); updUndo();
+  const d = rd;
+  d.pts.pop(); d.road.pop(); d.legs.pop();
+  if (!d.pts.length) rd = null;
+  drawDraft(); updUndo(); saveDraft(d);
 };
 
 /* ========== 印（自宅・場所） ========== */
