@@ -75,12 +75,14 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .warn{background:#fff;color:#b42318;border:1px solid #f1c4c0}
 
 #pDay{max-height:52%;overflow-y:auto}
-#pDay h2{font-size:17px;margin:0 0 2px;text-align:center}
+#pDay h2{font-size:17px;margin:0;text-align:center}
+#pDay .dhead{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:8px}
+#pDay .dhead button{min-height:36px;height:36px;padding:0 16px;flex:none}
 #pDay .km{text-align:center;color:var(--sub);font-size:14px;margin-bottom:8px}
 #memo{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;min-height:70px}
 .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
-.photos .add{aspect-ratio:1;border:2px dashed var(--line);background:none;color:var(--sub);border-radius:8px;font-size:14px;min-height:0}
+.photos .add{aspect-ratio:1;border:1px solid var(--line);background:none;color:var(--sub);border-radius:10px;font-size:14px;min-height:0;display:flex;align-items:center;justify-content:center}
 
 .page{flex:1;overflow-y:auto;padding:12px 14px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;text-align:left;min-height:0}
@@ -175,12 +177,11 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
       <button class="arrow" id="nextD" aria-label="次の日">›</button>
       <input type="date" id="dateIn">
     </div>
-    <div class="seg"><button id="scDay" class="on">この日</button><button id="scAll">全期間</button></div>
+    <div class="seg" style="display:none"><button id="scDay" class="on">この日</button><button id="scAll">全期間</button></div>
     <div class="row" id="drawRow">
       <button class="light" id="bUndo" disabled>1つ戻す</button>
       <button class="light" id="bErase">線を消す</button>
-      <button class="light" id="bNote">メモ・写真</button>
-      <button class="dark" id="bStop">閉じる</button>
+      <button class="dark" id="bStop">戻る</button>
     </div>
   </div>
   <!-- 塗っているあいだ／印を置くあいだの小さいバー -->
@@ -190,14 +191,13 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 <!-- 1日の記録 -->
 <div id="pDay" class="panel hide">
-  <h2 id="dTitle"></h2>
+  <div class="dhead"><h2 id="dTitle"></h2><button class="go" id="dPaint">ルート</button></div>
   <textarea id="memo" placeholder="メモ"></textarea>
   <div class="photos" id="photos"></div>
   <div class="row">
-    <button class="light" id="dBack">戻る</button>
-    <button class="go" id="dPaint">この日のルートを引く</button>
+    <button class="light" id="dBack">閉じる</button>
+    <button class="warn" id="dDel">削除</button>
   </div>
-  <div class="row" style="margin-top:8px"><button class="warn" id="dDel">この日の記録を削除</button></div>
 </div>
 
 <div id="pList" class="page hide"></div>
@@ -218,7 +218,8 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.20o';
+const VER = '2026.12.21a';
+const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -486,7 +487,8 @@ const hasRoute = d => d && (d.segIds.length || (d.lines || []).length);
 /* ========== 地図 ========== */
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('wandery_view') || '{}'); } catch (e) {}
-const map = L.map('map', {zoomControl: false}).setView(saved.c || [35.2232, 138.6106], saved.z || 16);
+const START_Z = 17;   // 起動時の倍率
+const map = L.map('map', {zoomControl: false}).setView(saved.c || [35.2232, 138.6106], START_Z);
 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
   maxZoom: 19, maxNativeZoom: 18,
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
@@ -538,8 +540,7 @@ let painting = false, erasing = false, working = false;
 let rd = null;   // 引いている途中 {pts:[[緯度,経度]], road:[道路の上か], legs:[[点列]]}
 const draftLayer = L.layerGroup().addTo(map);
 function banner() {
-  const d = dparse(curDate), name = curDate === today() ? '今日' : `${d.getMonth() + 1}月${d.getDate()}日`;
-  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? '消す線をタップ' : `${name}：歩いた所を順にタップ`;
+  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? '消す線をタップ' : '歩いた所を順にタップ';
 }
 function setPainting(on) {
   if (!on && painting) finishDraft();
@@ -718,7 +719,7 @@ map.on('click', async e => {
 });
 // 上のバーの「ルート」、下の「閉じる」（線は引いた時点で保存済み。閉じるだけ）
 $('hRoute').onclick = () => { if (view !== 'map') { listFrom = false; show('map'); } setPainting(!painting); };
-$('bStop').onclick = () => setPainting(false);
+$('bStop').onclick = () => { const d = curDate; setPainting(false); openDay(d); };   // 日付ルート画面 → 日付画面
 $('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取り消す
   if (!rd || !rd.pts.length) return;
   const d = rd;
@@ -914,7 +915,7 @@ function editPin(p, isNew) {
   }
 }
 function drawDraftPhotos() {
-  $('pPhotos').innerHTML = draft.photos.map((ph, i) => `<img src="${ph}" data-i="${i}" alt="">`).join('') + '<button class="add" id="pAdd">＋写真</button>';
+  $('pPhotos').innerHTML = draft.photos.map((ph, i) => `<img src="${ph}" data-i="${i}" alt="">`).join('') + '<button class="add" id="pAdd" aria-label="写真を追加">' + CAM + '</button>';
   $('pPhotos').querySelectorAll('img').forEach(im => im.onclick = async () => {
     if (await askInline('この写真を外しますか？')) { draft.photos.splice(+im.dataset.i, 1); drawDraftPhotos(); }
   });
@@ -1000,7 +1001,7 @@ function openDay(d) {
 }
 function drawPhotos() {
   const day = getDay(dayView);
-  $('photos').innerHTML = day.photos.map((p, i) => `<img src="${p}" data-i="${i}" alt="">`).join('') + '<button class="add" id="addPh">＋写真</button>';
+  $('photos').innerHTML = day.photos.map((p, i) => `<img src="${p}" data-i="${i}" alt="">`).join('') + '<button class="add" id="addPh" aria-label="写真を追加">' + CAM + '</button>';
   $('photos').querySelectorAll('img').forEach(im => im.onclick = () => openViewer(+im.dataset.i));
   $('addPh').onclick = () => $('photoIn').click();
 }
@@ -1037,7 +1038,6 @@ $('vDel').onclick = async () => {
   const day = getDay(dayView); day.photos.splice(vIdx, 1); await saveDay(day);
   $('viewer').classList.remove('open'); drawPhotos();
 };
-$('bNote').onclick = () => { listFrom = false; openDay(curDate); };
 $('dBack').onclick = () => show(listFrom ? 'list' : 'map');
 $('dPaint').onclick = () => { setDate(dayView); show('map'); setPainting(true); };
 $('dDel').onclick = async () => {
@@ -1166,7 +1166,7 @@ $('tStats').onclick = () => show('stats');
     for (const t of await DB.all('types')) ctypes.set(t.id, t);
   } catch (e) { toast('記録を読み込めませんでした'); }
   setDate(today()); render(); drawPins();
-  const h = home(); if (h && !saved.c) map.setView([h.lat, h.lng], 17);
+  const h = home(); if (h) map.setView([h.lat, h.lng], START_Z);   // 自宅の印があれば自宅を中央に
 })();
 
 // オフラインでも開けるようにし、起動のたびに GitHub の新しい版を確かめる（PCでファイルを直接開いたときは何もしない）
