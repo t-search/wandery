@@ -97,6 +97,7 @@ header{gap:6px}
 .item .m{font-size:14px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .k{font-size:20px;font-weight:700;color:var(--o);white-space:nowrap}
 .empty{color:var(--sub);text-align:center;margin-top:40px}
+.zoomNow{width:30px;height:22px;line-height:22px;text-align:center;font-size:13px;font-weight:700;color:#333;background:#fff;border-bottom:1px solid #ccc}
 .big{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
 .big .l{font-size:14px;color:var(--sub)}
 .big .v{font-size:34px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -128,7 +129,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #pMain .row button.ar{flex:.6;font-size:16px}
 .here svg{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .pinS{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9cdf2 0,#5d9ad6 45%,#3a78b8 100%);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-#locBtn{position:absolute;right:10px;top:84px;z-index:900;width:34px;height:34px;min-height:0;padding:0;border-radius:4px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
+#locBtn{position:absolute;right:10px;top:108px;z-index:900;width:34px;height:34px;min-height:0;padding:0;border-radius:4px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
 #locBtn.on{background:#e7f0fd;border-color:#1a73e8}
 #done{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #done.on{display:block}
@@ -189,7 +190,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <div id="banner">歩いた道をタップ</div>
   <div id="busy">道を読み込み中…</div>
   <button class="dark" id="done">完了</button>
-  <button class="dark" id="allBack">戻る</button>
+  <button class="dark" id="allBack">閉じる</button>
   <!-- 操作（「操作」ボタンで開くポップアップ） -->
   <div id="pMain" class="panel">
     <div class="dateRow">
@@ -243,7 +244,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21zg';
+const VER = '2026.12.21zh';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -520,7 +521,12 @@ L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
   maxZoom: 19, maxNativeZoom: 18,
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
 }).addTo(map);
-L.control.zoom({position: 'topright'}).addTo(map);
+const zoomCtl = L.control.zoom({position: 'topright'}).addTo(map);
+// ＋と－の間に今の倍率を出す（2026-12-21）
+const zoomNow = L.DomUtil.create('div', 'zoomNow');
+zoomCtl.getContainer().insertBefore(zoomNow, zoomCtl.getContainer().querySelector('.leaflet-control-zoom-out'));
+const showZoom = () => { zoomNow.textContent = Math.round(map.getZoom()); };
+map.on('zoomend', showZoom); showZoom();
 map.on('moveend', () => {
   const v = {c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom()};
   try { localStorage.setItem('wandery_view', JSON.stringify(v)); } catch (e) {}
@@ -1048,7 +1054,9 @@ const BASE_TYPES = [
   {id: 'shrine', name: '神社', icon: 'torii', color: '#c92a2a'},
   {id: 'temple', name: '寺', icon: 'temple', color: '#6741d9'},
   {id: 'bridge', name: '橋', icon: 'bridge', color: '#1098ad'},
-  {id: 'office', name: '会社', icon: 'office', color: '#364fc7'}
+  {id: 'office', name: '会社', icon: 'office', color: '#364fc7'},
+  {id: 'school', name: '学校', icon: 'school', color: '#d9480f'},
+  {id: 'factory', name: '工場', icon: 'factory', color: '#495057'}
 ];
 const OTHER = {id: 'other', name: 'その他', icon: 'pin', color: '#868e96'};
 const ctypes = new Map();   // 自分で作った種類 id → {id, name, icon, color}（古いものは emoji）
@@ -1097,10 +1105,12 @@ const ICONS = {
   scissors: '<circle cx="6.5" cy="17" r="2.8"/><circle cx="17.5" cy="17" r="2.8"/><path d="M8.4 15 18 3.5M15.6 15 6 3.5"/>',
   spine: '<path d="M12 2.5v19"/><rect x="8" y="4" width="8" height="3" rx="1.2"/><rect x="7.5" y="9" width="9" height="3" rx="1.2"/><rect x="7.5" y="14" width="9" height="3" rx="1.2"/><path d="M9.5 19.5h5"/>',
   bridge: '<path d="M2 14h20"/><path d="M2 10c4 0 6-4 10-4s6 4 10 4"/><path d="M7 7.6V14M12 6v8M17 7.6V14"/><path d="M5 14v5M19 14v5"/>',
+  school: '<path d="M3 21V11l9-5 9 5v10"/><path d="M1.5 21h21"/><path d="M12 6V2h3.5v2H12"/><path d="M10 21v-4h4v4"/><circle cx="12" cy="11.5" r="1.8"/><path d="M5.5 14h2M16.5 14h2"/>',
+  factory: '<path d="M2 21V11l5 3v-3l5 3v-3l5 3V3h4v18z"/><path d="M1 21h22"/><path d="M6 17h2M11 17h2"/>',
   office: '<path d="M4 21V8h6V3h10v18z"/><path d="M2.5 21h19"/><path d="M13 7h4M13 11h4M13 15h4M6.5 12h1.5M6.5 16h1.5"/>',
   wrench: '<path d="M14.5 4a4.5 4.5 0 0 0-4.3 5.8L4 16v4h4l6.2-6.2A4.5 4.5 0 0 0 20 9.5l-2.8 2.8-3-.5-.5-3L16.5 6a4.5 4.5 0 0 0-2-2z"/>'
 };
-const CUSTOM_ICONS = ['star','heart','pin','flag','view','mountain','tree','flower','water','onsen','fish','paw','bench','cafe','beer','bowl','food','glass','drink','store','shop','cart','office','scissors','spine','bridge','house','people','wc','yen','post','train','bus','bike','book','camera','temple','torii','cross','pill','fuel','wrench','warn'];
+const CUSTOM_ICONS = ['star','heart','pin','flag','view','mountain','tree','flower','water','onsen','fish','paw','bench','cafe','beer','bowl','food','glass','drink','store','shop','cart','office','school','factory','scissors','spine','bridge','house','people','wc','yen','post','train','bus','bike','book','camera','temple','torii','cross','pill','fuel','wrench','warn'];
 const svgI = (k, px) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ICONS.pin}</svg>`;
 // 種類の絵：アイコンがあればそれ、古い自作の種類（絵文字）はそのまま
 const glyph = (t, px) => t.icon ? svgI(t.icon, px) : `<span style="font-size:${Math.round(px * .9)}px">${t.emoji || ''}</span>`;
@@ -1157,7 +1167,7 @@ function setPinMode(on) {
   $('hMark').classList.toggle('on', on);
   if (on) {
     const nm = pinType === 'home' ? '自宅' : typeOf({type: pinType}).name;
-    $('banner').textContent = `${nm}を置く場所をタップ`;
+    $('banner').textContent = `${nm}の場所をタップ`;
     $('banner').classList.add('on');
   } else if (painting) banner();
   else $('banner').classList.remove('on');
@@ -1170,7 +1180,7 @@ async function savePin(p) { pins.set(p.id, p); await DB.put('pins', p); drawPins
 
 // ［マーク］を押したら、まず種類を選ぶ
 function chooseType() {
-  $('sheetBox').innerHTML = `<p>置くマークを選んでください</p>
+  $('sheetBox').innerHTML = `<p>マークを選んでください</p>
     <div class="tgrid">
       <button id="kHome">${homeBadge(32)}自宅</button>
       ${allTypes().map(t => tBtn(t)).join('')}
@@ -1242,7 +1252,7 @@ function editPin(p, isNew) {
     ${isHome ? '' : `<input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">`}
     <textarea id="pMemo" placeholder="メモ">${esc(draft.memo)}</textarea>
     <div class="photos" id="pPhotos"></div>
-    <div class="row"><button class="go" id="pOk">保存</button><button class="light" id="pNo">閉じる</button></div>`;
+    <div class="row"><button class="go" id="pOk">保存</button><button class="light" id="pNo">${isNew ? 'やめる' : '閉じる'}</button></div>`;
   $('sheet').classList.add('open');
   drawDraftPhotos();
   const take = () => { if (!isHome) draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value; };
@@ -1271,6 +1281,18 @@ function openPin(id) {
   const p = pins.get(id); if (!p) return;
   setPinMode(false);   // ルートを描いている途中でも、描画中のままマークを開く
   editPin(p, false);   // 印をタップしたら、すぐ詳細の画面
+  keepPinVisible(p);
+}
+// 詳細の画面がマークに被らないよう、地図をずらしてマークを画面の上の空いた所の真ん中に出す（2026-12-21）
+function keepPinVisible(p) {
+  requestAnimationFrame(() => {
+    const box = $('sheetBox').getBoundingClientRect(), mr = map.getContainer().getBoundingClientRect();
+    const pt = map.latLngToContainerPoint([p.lat, p.lng]);
+    const top = Math.max(mr.top, 0), bottom = Math.min(box.top, mr.bottom);
+    if (bottom - top < 60) return;   // 空きがほとんど無いときはずらさない
+    const tx = mr.width / 2, ty = (top + bottom) / 2 - mr.top;
+    map.panBy([pt.x - tx, pt.y - ty], {animate: true, duration: .3});
+  });
 }
 let moving = null;
 function startMove(id) {
@@ -1287,18 +1309,35 @@ $('done').onclick = async () => {
   else if (m && p) { m.dragging.disable(); const ll = m.getLatLng(); p.lat = ll.lat; p.lng = ll.lng; await savePin(p); toast('動かしました'); }
   $('done').classList.remove('on'); $('banner').classList.remove('on');
 };
-function pinListHtml() {
-  const ps = [...pins.values()].sort((a, b) => a.kind === 'home' ? -1 : b.kind === 'home' ? 1 : a.name.localeCompare(b.name, 'ja'));
-  return ps.length ? ps.map(p => `
+// 実績のマーク：まず種類の一覧（選ぶ画面と同じ）→ 種類をタップするとその種類のマークが並ぶ（2026-12-21）
+const pinKey = p => p.kind === 'home' ? 'home' : typeOf(p).id;
+function pinItem(p) {
+  return `
     <button class="item" data-p="${p.id}">
       <div style="display:flex;align-items:center;min-width:0"><span class="ie">${p.kind === 'home' ? homeBadge(30) : badge(typeOf(p), 30)}</span><div style="min-width:0"><div class="d">${p.kind === 'home' ? '自宅' : esc(p.name)}</div><div class="m">${p.photos.length ? `写真 ${p.photos.length}　` : ''}${esc(p.memo.split('\n')[0] || '')}</div></div></div>
-    </button>`).join('') : '<p class="empty">まだマークがありません</p>';
+    </button>`;
+}
+function pinListHtml() {
+  const ps = [...pins.values()];
+  if (!ps.length) return '<p class="empty">まだマークがありません</p>';
+  if (listType) {
+    const sel = ps.filter(p => pinKey(p) === listType).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    const nm = listType === 'home' ? '自宅' : typeOf({type: listType}).name;
+    return `<button class="item" id="ltBack"><div class="d" style="color:var(--sub)">‹ 種類の一覧へ</div></button>
+      <div class="sub2">${esc(nm)}</div>` + (sel.length ? sel.map(pinItem).join('') : '<p class="empty" style="margin-top:20px">登録がありません</p>');
+  }
+  // 種類の一覧は［マーク］を押した時の選ぶ画面と同じ並び・見た目（件数は出さない）
+  return `<div class="tgrid">
+      <button data-lt="home">${homeBadge(32)}自宅</button>
+      ${allTypes().map(t => tBtn(t).replace('data-t=', 'data-lt=')).join('')}
+    </div>`;
 }
 
 /* ========== 現在地（ボタンを押したときだけ） ========== */
 let hereMk = null, hereCircle = null;
 $('locBtn').onclick = () => {
   // 表示中にもう一度押したら、地図はそのままで現在地の表示だけ消す
+  // マークを置いている間（種類を選んだ後）に押したら、現在地をいちばん大きく（19）で出す。もう一度押したら消す（2026-12-21）
   if (hereMk) { map.removeLayer(hereMk); map.removeLayer(hereCircle); hereMk = hereCircle = null; $('locBtn').classList.remove('on'); return; }
   if (!('geolocation' in navigator)) { toast('この端末では現在地が使えません'); return; }
   toast('現在地を調べています…');
@@ -1309,7 +1348,7 @@ $('locBtn').onclick = () => {
       hereCircle = L.circle(ll, {radius: acc, color: '#1a73e8', weight: 1, fillOpacity: .1, interactive: false}).addTo(map);
     } else { hereMk.setLatLng(ll); hereCircle.setLatLng(ll).setRadius(acc); }
     $('locBtn').classList.add('on');
-    map.setView(ll, Math.max(map.getZoom(), 17));
+    map.setView(ll, pinMode ? 19 : Math.max(map.getZoom(), 17));
     $('toast').style.display = 'none';
   }, e => toast(e.code === 1 ? '位置情報の利用が許可されていません' : '現在地が分かりませんでした'),
   {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
@@ -1344,7 +1383,12 @@ function openDay(d) {
   drawPhotos();
   render();
   const pts = day.segIds.flatMap(id => segs.get(id)?.pts || []).concat(day.lines.flatMap(l => l.pts));
-  setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); }, 0);
+  // ルートの無い日は、自宅を真ん中に起動時と同じ倍率（17）で出す（2026-12-21）
+  setTimeout(() => {
+    map.invalidateSize();
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17});
+    else if (home()) map.setView([home().lat, home().lng], START_Z);
+  }, 0);
 }
 // なぞり再生：点が家を出て、歩いた順に線をたどって家まで戻る（全体で約15秒、道のりに比例した一定の速さ）
 const PLAY_SEC = 15;
@@ -1465,9 +1509,9 @@ $('dDel').onclick = async () => {
 };
 
 /* ========== 記録の一覧 ========== */
-let listFrom = false, listKind = 'days', calMonth = today().slice(0, 7);
+let listFrom = false, listKind = 'days', listType = null, calMonth = today().slice(0, 7);
 function renderList() {
-  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button></div>`;
+  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsAll">全ルート</button></div>`;
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
     $('pList').innerHTML = segBar + pinListHtml() + `<div class="sub2">自分で作った種類</div>` +
@@ -1475,6 +1519,8 @@ function renderList() {
       `<button class="item" id="ctNew"><div class="d" style="color:var(--sub)">＋ 種類を作る</div></button>`;
     $('pList').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => editType(ctypes.get(b.dataset.ct), () => { closeSheet(); renderList(); }));
     $('ctNew').onclick = () => editType(null, () => { closeSheet(); renderList(); });
+    $('pList').querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { listType = b.dataset.lt; renderList(); });
+    if ($('ltBack')) $('ltBack').onclick = () => { listType = null; renderList(); };
     $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
       const p = pins.get(b.dataset.p); listFrom = false; show('map');
       setTimeout(() => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17)); openPin(p.id); }, 0);
@@ -1498,17 +1544,16 @@ function renderList() {
 }
 function wireSeg() {
   $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
-  $('lsPins').onclick = () => { listKind = 'pins'; renderList(); };
+  $('lsPins').onclick = () => { listKind = 'pins'; listType = null; renderList(); };
+  $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（［閉じる］で実績に戻る）
 }
 
 /* ========== 実績 ========== */
 function renderStats() {
-  // 歩いた日・ルート本数の表示はやめた（2026-12-21）
+  // 歩いた日・ルート本数の表示はやめた。全期間のルートはカレンダー・マークの隣の［全ルート］へ（2026-12-21）
   $('pStats').innerHTML = `
-    <button class="go" id="bAll" style="width:100%;margin:4px 0 12px">全期間のルートを地図で見る</button>
     <div id="pList"></div>
     <div class="row" style="margin-top:6px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>`;
-  $('bAll').onclick = showAll;
   renderList();
   $('bBackup').onclick = backup;
   $('bRestore').onclick = () => $('restoreIn').click();
