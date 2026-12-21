@@ -85,6 +85,7 @@ header{gap:6px}
 #pDay .dhead .arrow{padding:0 10px;background:#eef1ee;color:var(--g);font-size:20px}
 #pDay .dhead .arrow:disabled{opacity:.3}
 #pDay .km{text-align:center;color:var(--sub);font-size:14px;margin-bottom:8px}
+.pen:placeholder-shown{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23adb5bd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z'/%3E%3Cpath d='M13.8 7l3.2 3.2'/%3E%3Cpath d='M5.2 15.6l3.2 3.2'/%3E%3C/svg%3E") no-repeat 10px 10px}
 #memo{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;min-height:70px}
 .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
@@ -209,7 +210,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <!-- 1日の記録 -->
 <div id="pDay" class="panel hide">
   <div class="dhead"><button class="arrow" id="dPrev" aria-label="前の日">‹</button><h2 id="dTitle"></h2><button class="arrow" id="dNext" aria-label="次の日">›</button></div>
-  <textarea id="memo" placeholder="メモ"></textarea>
+  <textarea id="memo" class="pen" placeholder=" " aria-label="メモ"></textarea>
   <div class="photos" id="photos"></div>
   <div class="row">
     <button class="light" id="dBack">閉じる</button>
@@ -240,7 +241,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21z';
+const VER = '2026.12.21za';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -814,13 +815,14 @@ $('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取�
 };
 // ルート画面のまま、その日のメモ・写真・マークを記録できる
 $('hPhoto').innerHTML = CAM.replace('width="26" height="26"', 'width="22" height="22"');
-// メモは鉛筆の絵（カメラと同じ線の太さ・大きさ。2026-12-21）
-$('hMemo').innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z"/><path d="M13.8 7l3.2 3.2"/><path d="M5.2 15.6l3.2 3.2"/></svg>';
+// メモは鉛筆の絵（カメラと同じ線の太さ・大きさ。2026-12-21）。メモのパネルの見出しも同じ鉛筆
+const PEN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z"/><path d="M13.8 7l3.2 3.2"/><path d="M5.2 15.6l3.2 3.2"/></svg>';
+$('hMemo').innerHTML = PEN;
 $('hPhoto').onclick = () => $('photoIn').click();
 $('hMemo').onclick = () => {
   if (view === 'day') { $('memo').focus(); return; }   // 記録画面ではメモ欄へ
   const day = getDay(curDate);
-  $('sheetBox').innerHTML = `<h3>${esc(dlabel(curDate))} のメモ</h3><textarea id="sMemo" style="width:100%;min-height:140px;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(day.memo)}</textarea>
+  $('sheetBox').innerHTML = `<h3 style="display:flex;align-items:center;gap:6px">${esc(dlabel(curDate))}${PEN}</h3><textarea id="sMemo" class="pen" placeholder=" " aria-label="メモ" style="width:100%;min-height:140px;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(day.memo)}</textarea>
     <div class="row" style="margin-top:8px"><button class="dark" id="sMemoOk">閉じる</button></div>`;
   $('sheet').classList.add('open');
   let t = null;
@@ -846,14 +848,19 @@ const BASE_TYPES = [
   {id: 'friend', name: '知人宅', icon: 'people', color: '#f08c00'},
   {id: 'conv', name: 'コンビニ', icon: 'store', color: '#2f9e44'},
   {id: 'super', name: 'スーパー', icon: 'cart', color: '#5c940d'},
+  {id: 'shop', name: 'お店', icon: 'shop', color: '#f59f00'},
   {id: 'drug', name: 'ドラッグストア', icon: 'pill', color: '#9c36b5'},
   {id: 'hosp', name: '病院', icon: 'cross', color: '#e03131'},
+  {id: 'seitai', name: '整体', icon: 'spine', color: '#0ca678'},
+  {id: 'beauty', name: '美容院', icon: 'scissors', color: '#e64980'},
   {id: 'gs', name: 'GS', icon: 'fuel', color: '#1971c2'},
   {id: 'food', name: '飲食店', icon: 'food', color: '#e8590c'},
   {id: 'snack', name: 'スナック', icon: 'glass', color: '#c2255c'},
   {id: 'park', name: '公園', icon: 'tree', color: '#2b8a3e'},
   {id: 'shrine', name: '神社', icon: 'torii', color: '#c92a2a'},
-  {id: 'temple', name: '寺', icon: 'temple', color: '#6741d9'}
+  {id: 'temple', name: '寺', icon: 'temple', color: '#6741d9'},
+  {id: 'bridge', name: '橋', icon: 'bridge', color: '#1098ad'},
+  {id: 'office', name: '会社', icon: 'office', color: '#364fc7'}
 ];
 const OTHER = {id: 'other', name: 'その他', icon: 'pin', color: '#868e96'};
 const ctypes = new Map();   // 自分で作った種類 id → {id, name, icon, color}（古いものは emoji）
@@ -898,9 +905,14 @@ const ICONS = {
   warn: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".5"/>',
   bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="m6 16 4-7h6l2 7M10 9l4 7M9 6h3M16 9l-1-3h2.5"/>',
   water: '<path d="M12 3.5s-6 6.8-6 11a6 6 0 0 0 12 0c0-4.2-6-11-6-11z"/>',
+  shop: '<path d="M4.5 4h15L21 9H3z"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4.5h4V20"/>',
+  scissors: '<circle cx="6.5" cy="17" r="2.8"/><circle cx="17.5" cy="17" r="2.8"/><path d="M8.4 15 18 3.5M15.6 15 6 3.5"/>',
+  spine: '<path d="M12 2.5v19"/><rect x="8" y="4" width="8" height="3" rx="1.2"/><rect x="7.5" y="9" width="9" height="3" rx="1.2"/><rect x="7.5" y="14" width="9" height="3" rx="1.2"/><path d="M9.5 19.5h5"/>',
+  bridge: '<path d="M2 14h20"/><path d="M2 10c4 0 6-4 10-4s6 4 10 4"/><path d="M7 7.6V14M12 6v8M17 7.6V14"/><path d="M5 14v5M19 14v5"/>',
+  office: '<path d="M4 21V8h6V3h10v18z"/><path d="M2.5 21h19"/><path d="M13 7h4M13 11h4M13 15h4M6.5 12h1.5M6.5 16h1.5"/>',
   wrench: '<path d="M14.5 4a4.5 4.5 0 0 0-4.3 5.8L4 16v4h4l6.2-6.2A4.5 4.5 0 0 0 20 9.5l-2.8 2.8-3-.5-.5-3L16.5 6a4.5 4.5 0 0 0-2-2z"/>'
 };
-const CUSTOM_ICONS = ['star','heart','pin','flag','view','mountain','tree','flower','water','onsen','fish','paw','bench','cafe','beer','bowl','food','glass','drink','store','cart','house','people','wc','yen','post','train','bus','bike','book','camera','temple','torii','cross','pill','fuel','wrench','warn'];
+const CUSTOM_ICONS = ['star','heart','pin','flag','view','mountain','tree','flower','water','onsen','fish','paw','bench','cafe','beer','bowl','food','glass','drink','store','shop','cart','office','scissors','spine','bridge','house','people','wc','yen','post','train','bus','bike','book','camera','temple','torii','cross','pill','fuel','wrench','warn'];
 const svgI = (k, px) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ICONS.pin}</svg>`;
 // 種類の絵：アイコンがあればそれ、古い自作の種類（絵文字）はそのまま
 const glyph = (t, px) => t.icon ? svgI(t.icon, px) : `<span style="font-size:${Math.round(px * .9)}px">${t.emoji || ''}</span>`;
@@ -1187,15 +1199,33 @@ $('vDel').onclick = async () => {
   $('viewer').classList.remove('open'); drawPhotos();
 };
 let writeDate = null;   // 記録タブで最後に開いた日（起動のたびに今日から）
-const dayShift = n => { const x = dparse(dayView); x.setDate(x.getDate() + n); const ds = dstr(x); if (ds <= today()) openDay(ds); };
+// 描きかけ（決定前）の線がある日。決定するまで別の日へ移れないので、ふつうは1日だけ（2026-12-21）
+const draftDay = () => [...days.keys()].sort().find(hasDraft) || null;
+// 描きかけの線を決定する（［決定］と同じ。2点そろわない線は保存されていない）
+async function fixDraftOf(d) {
+  if (rd && rd.date === d) { rd = null; draftLayer.clearLayers(); }
+  const day = getDay(d);
+  day.lines.forEach(l => { if (l.draft) l.draft = false; });
+  await saveDay(day); render();
+}
+// 別の日を開く前に：描きかけがあれば「決定して移る／戻る」
+async function okToLeave(target) {
+  const dd = draftDay();
+  if (!dd || dd === target) return true;
+  if (!await ask(`${dlabel(dd)} のルートが決定されていません。`, '決定して移る', '戻る')) return false;
+  await fixDraftOf(dd); return true;
+}
+const dayShift = async n => { const x = dparse(dayView); x.setDate(x.getDate() + n); const ds = dstr(x); if (ds <= today() && await okToLeave(ds)) openDay(ds); };
 $('dPrev').onclick = () => dayShift(-1);
 $('dNext').onclick = () => dayShift(1);
 $('dBack').onclick = () => show(listFrom ? 'stats' : 'map');
 // 上のバー：地図画面は［マーク］、記録画面は［ルート］［マーク］。記録画面のマークは画面はそのまま、上の地図に置く（日付に関係なく地図画面にも出る）
-// 上のバー：地図＝［マーク］、記録画面とルートを描いている間＝［ルート］［マーク］［メモ］［写真］
+// 上のバー：地図＝［マーク］、記録画面とルートを描いている間＝［ルート］［メモ］［写真］
+// マークは地図タブだけで置く（2026-12-21）。ルートを描いている途中でも、地図タブへ移って置き、記録タブで続きに戻る
 function hdr() {
   const rec = !allView && (view === 'day' || (view === 'map' && painting));
-  $('hMark').classList.toggle('hide', !(rec || (view === 'map' && !allView)));
+  $('hMark').classList.toggle('hide', !(view === 'map' && !painting && !allView));
+  if (rec && pinMode) setPinMode(false);
   ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
   $('hRoute').classList.toggle('on', painting);
 }
@@ -1245,7 +1275,7 @@ function renderList() {
   }
   const isNow = calMonth >= t.slice(0, 7);
   $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><p class="calN">オレンジの点は記録のある日です</p>`;
-  $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
+  $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (!await okToLeave(b.dataset.d)) return; listFrom = true; openDay(b.dataset.d); });
   const mv = n => { const x = new Date(cy, cm - 1 + n, 1); calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; renderList(); };
   $('cPrev').onclick = () => mv(-1); $('cNext').onclick = () => mv(1);
   wireSeg();
@@ -1343,7 +1373,16 @@ function show(v) {
   if (v !== 'map') setPainting(false);
 }
 $('tMap').onclick = () => { listFrom = false; setPainting(false); show('map'); };
-$('tList').onclick = () => { listFrom = false; openDay(writeDate || today()); };
+$('tList').onclick = () => {
+  listFrom = false;
+  const dd = draftDay();
+  if (dd) {   // 決定するまでは記録タブ＝ルート画面（記録画面で［ルート］を押した状態）
+    openDay(dd); $('hRoute').onclick();
+    if (dd !== today()) toast(`${dlabel(dd)} のルートが決定されていません`);
+    return;
+  }
+  openDay(writeDate || today());
+};
 $('tStats').onclick = () => show('stats');
 $('tGuide').onclick = () => show('guide');
 $('gVer').textContent = 'ver ' + VER;
