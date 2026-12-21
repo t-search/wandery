@@ -243,7 +243,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21zf';
+const VER = '2026.12.21zg';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -882,8 +882,50 @@ $('bFix').onclick = async () => {
   // 決定するまでは、どこへ行っても描画中のまま（日付をタップして記録画面へ移っても残る）
   if (rd && rd.pts.length >= 2) { const d = rd; d.fixed = true; await saveDraft(d); }
   rd = null; draftLayer.clearLayers();
+  await joinDay(curDate);   // 消しゴムで分かれた線・描き直した線を、歩いた順に1本へ
   const day = curDate; setPainting(false); openDay(day);
 };
+// 線をつながる順に並べる：家にいちばん近い所から始まる線を最初に、あとは着いた所から始まる線を次々に
+// ends(x) → [始まり, 終わり]。戻り値は、つながったまとまり（chain）の並び
+const JOIN_M = 15;
+function chainOrder(items, ends) {
+  const pool = items.slice(), out = [], h = home(), hp = h ? [h.lat, h.lng] : null;
+  const dm = (p, q) => { const c = Math.cos(p[0] * Math.PI / 180); return Math.hypot((p[1] - q[1]) * c * 111320, (p[0] - q[0]) * 110540); };
+  while (pool.length) {
+    // その中で家にいちばん近いもの
+    // 家の前から始まる線があればそれを最初に。なければ、前につながる線がない線を先頭の候補に（それもなければ全部）
+    let cand = hp ? pool.filter(x => dm(ends(x)[0], hp) < JOIN_M) : [];
+    if (!cand.length) cand = pool.filter(x => !pool.some(y => y !== x && dm(ends(y)[1], ends(x)[0]) < JOIN_M));
+    if (!cand.length) cand = pool;
+    let cur = hp ? cand.reduce((a, b) => dm(ends(b)[0], hp) < dm(ends(a)[0], hp) ? b : a) : cand[0];
+    const ch = [cur]; pool.splice(pool.indexOf(cur), 1);
+    for (;;) {
+      const e = ends(cur)[1]; let nx = null, nd = JOIN_M;
+      for (const y of pool) { const d = dm(ends(y)[0], e); if (d < nd) { nd = d; nx = y; } }
+      if (!nx) break;
+      ch.push(nx); pool.splice(pool.indexOf(nx), 1); cur = nx;
+    }
+    out.push(ch);
+  }
+  return out;
+}
+// 決定したとき：その日の線（タップの点と区間があるもの）をつながる順に1本へまとめる。少し離れたつなぎ目は短い直線で結ぶ
+async function joinDay(date) {
+  const day = getDay(date), ok = day.lines.filter(l => l.taps && l.legs && l.taps.length >= 2), rest = day.lines.filter(l => !ok.includes(l));
+  if (!ok.length) return;
+  const merged = chainOrder(ok, l => [l.taps[0], l.taps[l.taps.length - 1]]).map(ch => {
+    const m = {id: ch[0].id, taps: ch[0].taps.slice(), road: ch[0].road.slice(), legs: ch[0].legs.slice(), draft: false};
+    for (const n of ch.slice(1)) {
+      const a = m.taps[m.taps.length - 1], b = n.taps[0];
+      if (a[0] === b[0] && a[1] === b[1]) { m.taps.push(...n.taps.slice(1)); m.road.push(...n.road.slice(1)); m.legs.push(...n.legs); }
+      else { m.taps.push(...n.taps); m.road.push(...n.road); m.legs.push([a, b], ...n.legs); }
+    }
+    m.pts = trimSpurs(joinLegs(m.legs));
+    return m;
+  });
+  day.lines = rest.concat(merged);
+  await saveDay(day);
+}
 // ルート画面の［削除］：描きかけのルートを丸ごと消す（決定済みのルート・メモ・写真は残る）。消したあともルート画面のまま
 $('bDelDraft').onclick = async () => {
   if (!rd || !rd.pts.length) return;
@@ -1315,12 +1357,19 @@ function stopPlay() {
 }
 $('dPlay').onclick = () => {
   if (playRaf) { stopPlay(); return; }
-  const pts = [].concat(...shownPaths);
-  if (pts.length < 2) { toast('この日のルートはまだありません'); return; }
-  const c = Math.cos(pts[0][0] * Math.PI / 180), dist = [0];
-  for (let i = 1; i < pts.length; i++) dist.push(dist[i - 1] + Math.hypot((pts[i][1] - pts[i - 1][1]) * c * 111320, (pts[i][0] - pts[i - 1][0]) * 110540));
+  const paths = chainOrder(shownPaths.filter(p => p.length >= 2), p => [p[0], p[p.length - 1]]).flat();
+  if (!paths.length) { toast('この日のルートはまだありません'); return; }
+  // 点を1列に並べ、離れた線へ移る所（jump）は道のりに数えず、青い線も引かない
+  const pts = [], brk = [], dist = [];
+  const c = Math.cos(paths[0][0][0] * Math.PI / 180);
+  paths.forEach(p => p.forEach((q, j) => {
+    const prev = pts[pts.length - 1], jump = j === 0;
+    pts.push(q); brk.push(jump);
+    dist.push(prev ? dist[dist.length - 1] + (jump ? 0 : Math.hypot((q[1] - prev[1]) * c * 111320, (q[0] - prev[0]) * 110540)) : 0);
+  }));
   const total = dist[dist.length - 1] || 1;
-  const trail = L.polyline([pts[0]], {color: '#2b679a', weight: weight(), opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false}).addTo(playLayer);
+  const runs = upto => { const r = []; for (let k = 0; k < upto; k++) { if (brk[k] || !r.length) r.push([]); r[r.length - 1].push(pts[k]); } return r; };
+  const trail = L.polyline([[pts[0]]], {color: '#2b679a', weight: weight(), opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false}).addTo(playLayer);
   const dot = L.circleMarker(pts[0], {radius: 8, color: '#fff', weight: 3, fillColor: '#2b679a', fillOpacity: 1, interactive: false}).addTo(playLayer);
   const t0 = performance.now(); let i = 1;
   $('dPlay').textContent = '■ 止める';
@@ -1328,9 +1377,10 @@ $('dPlay').onclick = () => {
     const d = Math.min(1, (now - t0) / (PLAY_SEC * 1000)) * total;
     while (i < pts.length - 1 && dist[i] < d) i++;
     const a = pts[i - 1], b = pts[i], seg = dist[i] - dist[i - 1], t = seg ? Math.max(0, Math.min(1, (d - dist[i - 1]) / seg)) : 1;
-    const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const q = brk[i] ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];   // 離れた線へは一瞬で移る
     dot.setLatLng(q);
-    trail.setLatLngs(pts.slice(0, i).concat([q]));   // 通ってきた所は青く
+    const r = runs(i); if (!brk[i] && r.length) r[r.length - 1].push(q);
+    trail.setLatLngs(r.length ? r : [[q]]);   // 通ってきた所は青く
     if (d < total) playRaf = requestAnimationFrame(step);
     else { playRaf = null; setTimeout(() => { if (!playRaf) stopPlay(); }, 1500); }
   };
