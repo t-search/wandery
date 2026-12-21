@@ -24,8 +24,8 @@ header{display:flex;align-items:center;gap:8px;background:var(--g);color:#fff;pa
 header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .hb{min-height:28px;padding:0 12px;border-radius:8px;background:var(--o);color:#fff;font-weight:700;font-size:14px;line-height:1}
 .hb.on{box-shadow:0 0 0 2px #fff inset}
-#hPhoto{padding:0 8px}
-#hPhoto svg{display:block}
+#hPhoto,#hMemo{padding:0 8px}
+#hPhoto svg,#hMemo svg{display:block}
 header{gap:6px}
 
 #mapWrap{flex:1;min-height:0;position:relative}
@@ -179,7 +179,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <h1>Wandery</h1>
   <button class="hb hide" id="hRoute">ルート</button>
   <button class="hb" id="hMark">マーク</button>
-  <button class="hb hide" id="hMemo">メモ</button>
+  <button class="hb hide" id="hMemo" aria-label="メモを書く"></button>
   <button class="hb hide" id="hPhoto" aria-label="写真を追加"></button>
 </header>
 
@@ -240,7 +240,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21y';
+const VER = '2026.12.21z';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -814,6 +814,8 @@ $('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取�
 };
 // ルート画面のまま、その日のメモ・写真・マークを記録できる
 $('hPhoto').innerHTML = CAM.replace('width="26" height="26"', 'width="22" height="22"');
+// メモは鉛筆の絵（カメラと同じ線の太さ・大きさ。2026-12-21）
+$('hMemo').innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z"/><path d="M13.8 7l3.2 3.2"/><path d="M5.2 15.6l3.2 3.2"/></svg>';
 $('hPhoto').onclick = () => $('photoIn').click();
 $('hMemo').onclick = () => {
   if (view === 'day') { $('memo').focus(); return; }   // 記録画面ではメモ欄へ
