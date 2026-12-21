@@ -135,6 +135,9 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #done.on{display:block}
 #allBack{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #allBack.on{display:block}
+/* カレンダーから開いた記録画面だけ、地図の左上に［閉じる］（押すとカレンダーへ）（2026-12-21） */
+#dayBack{position:absolute;top:10px;left:10px;z-index:900;display:none;min-height:0;padding:8px 16px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#dayBack.on{display:block}
 .pinH{width:30px;height:30px;border-radius:8px;background:var(--g);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center}
 .pinP{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center;font-size:16px;line-height:1}
 .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
@@ -191,6 +194,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <div id="busy">道を読み込み中…</div>
   <button class="dark" id="done">完了</button>
   <button class="dark" id="allBack">閉じる</button>
+  <button class="dark" id="dayBack">閉じる</button>
   <!-- 操作（「操作」ボタンで開くポップアップ） -->
   <div id="pMain" class="panel">
     <div class="dateRow">
@@ -225,6 +229,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <div id="pGuide" class="page hide">
   <h2 class="gH">ガイド</h2>
   <div class="gBody" id="gBody"><p class="empty" style="margin-top:20px">使い方の説明は、これから書きます。</p></div>
+  <div class="row" style="margin-top:14px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
   <div class="gFoot"><a class="brandLogo" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="blRow"><span class="blT">T</span><span class="blS">-SEARCH</span></span></a><div class="ver" id="gVer"></div></div>
 </div>
 
@@ -244,7 +249,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21zh';
+const VER = '2026.12.21zi';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1184,8 +1189,8 @@ function chooseType() {
     <div class="tgrid">
       <button id="kHome">${homeBadge(32)}自宅</button>
       ${allTypes().map(t => tBtn(t)).join('')}
-      <button id="kNew"><span class="e n">＋</span>作る</button>
     </div>
+    <button class="item" id="kNew"><div class="d" style="color:var(--sub)">＋ カスタムマークを作る</div></button>
     <div class="row"><button class="light" id="kNo">やめる</button></div>`;
   $('sheet').classList.add('open');
   const pick = id => { closeSheet(); pinType = id; setPinMode(true); };
@@ -1210,7 +1215,7 @@ async function placePin(ll) {
 /* 自分で作る種類（新規 t=null／直す） */
 function editType(t, onSaved, onCancel) {
   const cur = t ? {...t} : {id: 'c' + Date.now(), name: '', icon: 'star', color: '#f08c00'};
-  $('sheetBox').innerHTML = `<h3>${t ? '種類を直す' : '新しい種類'}</h3>
+  $('sheetBox').innerHTML = `<h3>${t ? 'カスタムマークを直す' : 'カスタムマーク'}</h3>
     <input type="text" id="tName" placeholder="名前（例：自販機）" value="${esc(cur.name)}">
     <div class="lab">絵</div><div class="pick" id="tEmo"></div>
     <div class="lab">色</div><div class="pick" id="tCol">${COLORS.map(c => `<button data-c="${c}" class="c ${c === cur.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
@@ -1234,7 +1239,7 @@ function editType(t, onSaved, onCancel) {
   if (t) $('tDel').onclick = async () => {
     const used = [...pins.values()].filter(p => p.type === t.id);
     closeSheet();
-    if (!await ask(`種類「${t.name}」を削除しますか？${used.length ? `\nこの種類のマーク ${used.length} 個は「その他」になります。` : ''}`, '削除する', 'やめる', 'warn')) return;
+    if (!await ask(`カスタムマーク「${t.name}」を削除しますか？${used.length ? `\nこの種類のマーク ${used.length} 個は「その他」になります。` : ''}`, '削除する', 'やめる', 'warn')) return;
     for (const p of used) { p.type = 'other'; await DB.put('pins', p); }
     ctypes.delete(t.id); await DB.del('types', t.id); drawPins();
     if (view === 'stats') renderList();
@@ -1514,11 +1519,12 @@ function renderList() {
   const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsAll">全ルート</button></div>`;
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
-    $('pList').innerHTML = segBar + pinListHtml() + `<div class="sub2">自分で作った種類</div>` +
+    // カスタムマークの見出し・一覧・作るボタンは、種類ボタンが並ぶ最初の画面だけ（種類を選んだ後の一覧には出さない）（2026-12-21）
+    $('pList').innerHTML = segBar + pinListHtml() + (listType ? '' : `<div class="sub2">カスタムマーク</div>` +
       (cts.length ? cts.map(t => `<button class="item" data-ct="${t.id}"><div style="display:flex;align-items:center"><span class="ie">${badge(t, 30)}</span><div class="d">${esc(t.name)}</div></div></button>`).join('') : '') +
-      `<button class="item" id="ctNew"><div class="d" style="color:var(--sub)">＋ 種類を作る</div></button>`;
+      `<button class="item" id="ctNew"><div class="d" style="color:var(--sub)">＋ カスタムマークを作る</div></button>`);
     $('pList').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => editType(ctypes.get(b.dataset.ct), () => { closeSheet(); renderList(); }));
-    $('ctNew').onclick = () => editType(null, () => { closeSheet(); renderList(); });
+    if ($('ctNew')) $('ctNew').onclick = () => editType(null, () => { closeSheet(); renderList(); });
     $('pList').querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { listType = b.dataset.lt; renderList(); });
     if ($('ltBack')) $('ltBack').onclick = () => { listType = null; renderList(); };
     $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
@@ -1545,19 +1551,18 @@ function renderList() {
 function wireSeg() {
   $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
   $('lsPins').onclick = () => { listKind = 'pins'; listType = null; renderList(); };
-  $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（［閉じる］で実績に戻る）
+  $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（［閉じる］で実績のカレンダーに戻る）
 }
 
 /* ========== 実績 ========== */
 function renderStats() {
   // 歩いた日・ルート本数の表示はやめた。全期間のルートはカレンダー・マークの隣の［全ルート］へ（2026-12-21）
-  $('pStats').innerHTML = `
-    <div id="pList"></div>
-    <div class="row" style="margin-top:6px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>`;
+  // バックアップ・復元はガイドへ移した（2026-12-21）
+  $('pStats').innerHTML = `<div id="pList"></div>`;
   renderList();
-  $('bBackup').onclick = backup;
-  $('bRestore').onclick = () => $('restoreIn').click();
 }
+$('bBackup').onclick = backup;
+$('bRestore').onclick = () => $('restoreIn').click();
 function showAll() {
   show('map'); allView = true; tabs(); render();
   $('banner').textContent = '全期間のルート'; $('banner').classList.add('on'); $('allBack').classList.add('on'); hdr();
@@ -1565,6 +1570,7 @@ function showAll() {
   setTimeout(() => { if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); else toast('まだルートがありません'); }, 0);
 }
 $('allBack').onclick = () => show('stats');
+$('dayBack').onclick = () => show('stats');
 function backup() {
   const data = {app: 'wandery', v: 3, segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()]};
   const blob = new Blob([JSON.stringify(data)], {type: 'application/json'}), fname = 'wandery-backup.json';   // 日付なしの決まった名前（2026-12-21）。同じ場所に保存すれば上書きで済む
@@ -1606,6 +1612,7 @@ let view = 'map';
 // 下のタブの色：日付画面・日付ルート画面は、記録タブから来たら「記録」、実績のカレンダーから来たら「実績」
 function tabs() {
   const dayCtx = view === 'day' || (view === 'map' && painting);
+  $('dayBack').classList.toggle('on', view === 'day' && listFrom);
   $('tMap').classList.toggle('on', view === 'map' && !painting && !allView);
   $('tList').classList.toggle('on', dayCtx && !listFrom);
   $('tStats').classList.toggle('on', view === 'stats' || (dayCtx && listFrom) || allView);
@@ -1625,7 +1632,7 @@ function show(v) {
   if (v !== 'day') dayView = null;
   render();
   if (v === 'map') { updateNums(); setTimeout(() => map.invalidateSize(), 0); }
-  if (v === 'stats') renderStats();
+  if (v === 'stats') { listKind = 'days'; listType = null; renderStats(); }   // 実績はどこから開いてもカレンダー（2026-12-21）
   if (v !== 'map') setPainting(false);
 }
 $('tMap').onclick = () => { listFrom = false; setPainting(false); show('map'); };
