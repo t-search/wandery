@@ -242,7 +242,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21zd';
+const VER = '2026.12.21ze';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -539,13 +539,32 @@ function visibleDays() {
   return [];
 }
 const LINE = w => ({color: '#ff6b00', weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false});
+// 進む向きの矢印（2026-12-21）：線の上に白い「›」を画面で約70pxごとに。その日の記録画面・ルート画面だけ（全期間は出さない）
+function arrows(pts, layer) {
+  if (allView || (painting && scope === 'all') || !pts || pts.length < 2) return;
+  const sz = Math.max(10, weight() + 5), gap = 70;
+  const P = pts.map(q => map.latLngToLayerPoint(q));
+  let next = gap / 2, acc = 0;
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    if (!len) continue;
+    const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+    while (acc + len >= next) {
+      const t = (next - acc) / len, ll = map.layerPointToLatLng(L.point(a.x + dx * t, a.y + dy * t));
+      L.marker(ll, {interactive: false, zIndexOffset: 2000, icon: L.divIcon({className: '', html: `<svg width="${sz}" height="${sz}" viewBox="-5 -5 10 10" style="display:block;transform:rotate(${deg}deg)"><path d="M-2.2-3.4 1.8 0-2.2 3.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2]})}).addTo(layer);
+      next += gap;
+    }
+    acc += len;
+  }
+}
 function render() {
   paintLayer.clearLayers();
   const w = weight(), ids = new Set();
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
-    for (const l of d.lines || []) if (!(rd && l.id === rd.id)) {
-      L.polyline(trimSpurs(l.pts), LINE(w)).addTo(paintLayer);
+    const ls = (d.lines || []).filter(l => !(rd && l.id === rd.id));
+    drawPaths(ls.map(routePts), paintLayer, rd && rd.date === d.date ? [draftPts(rd)] : []);
+    for (const l of ls) {
       // 決定していない線は、描いている時と同じ白丸（最後の点は色付き）のまま見せる
       if (l.draft && l.taps && !(painting && (erasing || rerouting))) l.taps.forEach((t, i) => L.marker(t, {interactive: false, zIndexOffset: 2900, icon: L.divIcon({className: '', html: `<div class="rpt${i === l.taps.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(paintLayer));
     }   // 引いている最中の線は drawDraft が描く
@@ -717,29 +736,97 @@ async function rerouteAt(p) {
   toast(`道順 ${ent.i + 1} / ${ent.alts.length}`);
 }
 const r6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
-// でっぱりを取る：道に入ってすぐ同じ道を引き返している所（行って戻るだけの短い枝）を消す
-// 点を交差点の近くに打つと、横の道に少し吸い付いて「行って戻る」線ができるため
+// でっぱりを取る：点を交差点の近くに打つと、横の道に少し吸い付いて「行って戻る」短い線ができる。それを消す
+// 2026-12-21：消すのは約30mまでの短いものだけ。1本道を行って同じ道を戻る散歩（長い往復）は本当に歩いた道として残す
+const SPUR_MAX = 30;
 function trimSpurs(pts) {
   if (!pts || pts.length < 3) return pts;
   const c = Math.cos(pts[0][0] * Math.PI / 180), X = q => q[1] * c * 111320, Y = q => q[0] * 110540;
-  const out = [];
-  for (const q of pts) {
-    out.push(q);
-    while (out.length >= 3) {
-      const a = out[out.length - 3], b = out[out.length - 2], d = out[out.length - 1];
-      const ux = X(b) - X(a), uy = Y(b) - Y(a), vx = X(d) - X(b), vy = Y(d) - Y(b);
-      const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
-      if (lv < .5) { out.splice(out.length - 1, 1); continue; }           // 同じ所の点
-      if (lu < .5) { out.splice(out.length - 2, 1); continue; }
-      const cos = (ux * vx + uy * vy) / (lu * lv), cross = Math.abs(ux * vy - uy * vx) / (lu * lv);
-      if (cos < -.97 && cross < .25) {   // ほぼ真後ろへ引き返している
-        out.splice(out.length - 2, 1);   // 折り返しの先（でっぱりの先端）を消す
-        continue;
-      }
-      break;
+  const dd = (p, q) => Math.hypot(X(p) - X(q), Y(p) - Y(q));
+  const a = [];
+  for (const q of pts) { const t = a[a.length - 1]; if (!t || dd(t, q) >= .5) a.push(q); }   // 同じ所の点
+  let i = 1;
+  while (i < a.length - 1) {
+    const p0 = a[i - 1], p1 = a[i], p2 = a[i + 1];
+    const ux = X(p1) - X(p0), uy = Y(p1) - Y(p0), vx = X(p2) - X(p1), vy = Y(p2) - Y(p1);
+    const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+    if (lu < .5) { a.splice(i, 1); continue; }
+    if (lv < .5) { a.splice(i + 1, 1); continue; }
+    const cos = (ux * vx + uy * vy) / (lu * lv), cross = Math.abs(ux * vy - uy * vx) / (lu * lv);
+    if (!(cos < -.97 && cross < .25)) { i++; continue; }   // ほぼ真後ろへ引き返している所だけ見る
+    // 引き返した長さ：折り返しの先から、行きと帰りの点が重なっている所までたどる
+    let k = 0, len = 0;
+    while (i - k - 1 >= 0 && i + k + 1 < a.length && dd(a[i - k - 1], a[i + k + 1]) < 3) { len += dd(a[i - k - 1], a[i - k]); k++; }
+    if (!k) len = Math.min(lu, lv);
+    if (len > SPUR_MAX) { i++; continue; }   // 長い往復は残す
+    if (k) a.splice(i - k + 1, 2 * k); else a.splice(i, 1);   // でっぱり（行って戻る分）を消す
+    i = Math.max(1, i - k - 1);
+  }
+  return a;
+}
+// 線の点：区間ごとの道順（legs）があればそこから作り直す（前の版で消えた往復もここで戻る）
+function joinLegs(legs) { const pts = []; for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); } return pts; }
+function routePts(l) { const j = l.legs && l.legs.length ? joinLegs(l.legs) : []; return trimSpurs(j.length >= 2 ? j : l.pts); }
+const draftPts = d => trimSpurs(joinLegs(d.legs));
+// 同じ道を行きと帰りで逆向きに通った所（その日の線どうし）を探す：線を約4mごとに区切り、近くて向きが逆の区切りに印
+function oppositeMarks(paths) {
+  const o = paths[0][0], c = Math.cos(o[0] * Math.PI / 180);
+  const X = q => (q[1] - o[1]) * c * 111320, Y = q => (q[0] - o[0]) * 110540;
+  const STEP = 4, G = 8, grid = new Map(), res = [];
+  paths.forEach(p => {
+    const pts = [p[0]];
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], n = Math.max(1, Math.ceil(Math.hypot(X(b) - X(a), Y(b) - Y(a)) / STEP));
+      for (let s = 1; s <= n; s++) pts.push([a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
     }
+    const pc = [];
+    for (let j = 1; j < pts.length; j++) {
+      const ax = X(pts[j - 1]), ay = Y(pts[j - 1]), dx = X(pts[j]) - ax, dy = Y(pts[j]) - ay, l = Math.hypot(dx, dy) || 1;
+      const e = {mx: ax + dx / 2, my: ay + dy / 2, ux: dx / l, uy: dy / l}, key = Math.floor(e.mx / G) + ',' + Math.floor(e.my / G);
+      pc.push(e); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(e);
+    }
+    res.push({pts, pc, m: pc.map(() => false)});
+  });
+  for (const r of res) r.pc.forEach((a, j) => {
+    const gx = Math.floor(a.mx / G), gy = Math.floor(a.my / G);
+    for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) for (const b of grid.get((gx + ix) + ',' + (gy + iy)) || []) {
+      if (b === a || a.ux * b.ux + a.uy * b.uy > -.85) continue;   // 逆向きのものだけ
+      const ex = b.mx - a.mx, ey = b.my - a.my;
+      if (Math.abs(ex * a.uy - ey * a.ux) < 3 && Math.abs(ex * a.ux + ey * a.uy) < STEP) { r.m[j] = true; return; }
+    }
+  });
+  for (const r of res) {   // 1つ抜けたすき間は埋め、1つだけの印は外す
+    const m = r.m;
+    for (let j = 1; j < m.length - 1; j++) if (!m[j] && m[j - 1] && m[j + 1]) m[j] = true;
+    for (let j = 0; j < m.length; j++) if (m[j] && !m[j - 1] && !m[j + 1]) m[j] = false;
+  }
+  return res;
+}
+// 印の付いた所だけ、進む向きの左側へずらす（日本の左側通行と同じ）。行きと帰りが2本に並ぶ
+function offsetPath(pts, m, o) {
+  const P = pts.map(q => map.latLngToLayerPoint(q)), n = P.length, out = [];
+  const nrm = j => { const a = P[j], b = P[j + 1], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy); return l ? [dy / l, -dx / l] : null; };
+  for (let i = 0; i < n; i++) {
+    const ns = [];
+    if (i > 0 && m[i - 1]) { const v = nrm(i - 1); if (v) ns.push(v); }
+    if (i < n - 1 && m[i]) { const v = nrm(i); if (v) ns.push(v); }
+    let nx = 0, ny = 0; ns.forEach(v => { nx += v[0]; ny += v[1]; });
+    const l = Math.hypot(nx, ny);
+    if (!ns.length || l < 1e-6) { out.push(pts[i]); continue; }
+    nx /= l; ny /= l;
+    const k = o / (ns.length === 2 ? Math.max(.5, nx * ns[0][0] + ny * ns[0][1]) : 1);   // 角は少し外へ（最大2倍）
+    const q = map.layerPointToLatLng(L.point(P[i].x + nx * k, P[i].y + ny * k)); out.push([q.lat, q.lng]);
   }
   return out;
+}
+// 線を描く。その日の画面では往復した所を2本に分けて矢印も付ける。全期間は1本のまま（矢印なし）
+function drawPaths(paths, layer, ctx = []) {
+  const w = weight();
+  paths = paths.filter(p => p && p.length >= 2);
+  if (!paths.length) return;
+  if (allView || (painting && scope === 'all')) { paths.forEach(p => L.polyline(p, LINE(w)).addTo(layer)); return; }
+  const res = oppositeMarks(paths.concat(ctx.filter(p => p && p.length >= 2)));
+  paths.forEach((p, k) => { const off = offsetPath(res[k].pts, res[k].m, w * .65); L.polyline(off, LINE(w)).addTo(layer); arrows(off, layer); });
 }
 async function legPath(i) {   // 点 i-1 から点 i までの線
   const a = rd.pts[i - 1], b = rd.pts[i];
@@ -764,7 +851,8 @@ function drawDraft() {
   }
   if (!rd) return;
   const w = weight();
-  for (const lg of rd.legs) if (lg) L.polyline(trimSpurs(lg), LINE(w)).addTo(draftLayer);   // 引いている間も実線。点は白丸、最後の点だけ色付き
+  // 引いている間も実線。点は白丸、最後の点だけ色付き。同じ日のほかの線との往復も2本に分ける
+  drawPaths([draftPts(rd)], draftLayer, getDay(rd.date).lines.filter(l => l.id !== rd.id).map(routePts));
   rd.pts.forEach((p, i) => {
     const m = L.marker(p, {draggable: true, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt${i === rd.pts.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
     m.on('dragend', async () => {   // 点を動かしたら、前後の線を引き直す
