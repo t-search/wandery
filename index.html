@@ -237,7 +237,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21u';
+const VER = '2026.12.21w';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -515,7 +515,12 @@ L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
 }).addTo(map);
 L.control.zoom({position: 'topright'}).addTo(map);
-map.on('moveend', () => { try { localStorage.setItem('wandery_view', JSON.stringify({c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom()})); } catch (e) {} });
+map.on('moveend', () => {
+  const v = {c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom()};
+  try { localStorage.setItem('wandery_view', JSON.stringify(v)); } catch (e) {}
+  // ルートを描いている間の地図の位置と縮尺を、日付ごとに覚えておく（続きを描く時にそのまま戻す）
+  try { if (painting && !allView && !erasing) localStorage.setItem('wandery_drawview', JSON.stringify({date: curDate, ...v})); } catch (e) {}
+});
 
 const renderer = L.canvas({padding: .5});
 const paintLayer = L.layerGroup().addTo(map);
@@ -907,7 +912,8 @@ function drawPins() {
   pinLayer.clearLayers(); marks.clear();
   for (const p of pins.values()) {
     const m = L.marker([p.lat, p.lng], {icon: pinIcon(p), zIndexOffset: p.kind === 'home' ? 1000 : 500}).addTo(pinLayer);
-    m.on('click', () => { if (!moving) openPin(p.id); });
+    // ルート画面ではマークを開かず、その場所にルートの点を置く（始点の丸と同じ）。マークを置く状態の時は今までどおり開く
+    m.on('click', () => { if (moving) return; if (painting && !pinMode) map.fire('click', {latlng: m.getLatLng()}); else openPin(p.id); });
     marks.set(p.id, m);
   }
   // 自宅前の道路に「始点」の青い丸（アイコン左側の丸）。印と同じく地図に固定し、ルートや他の印より前に出す
@@ -1188,7 +1194,19 @@ function hdr() {
   ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
   $('hRoute').classList.toggle('on', painting);
 }
-$('hRoute').onclick = () => { if (painting) return; setDate(dayView); show('map'); setPainting(true); };
+$('hRoute').onclick = () => {
+  if (painting) return;
+  setDate(dayView); show('map'); setPainting(true);
+  // 描きかけの続きなら、描いていた時の位置と縮尺に戻す（覚えていなければ、描きかけの線が画面に収まるように）
+  if (!rd || !rd.pts.length) return;
+  let v = null; try { v = JSON.parse(localStorage.getItem('wandery_drawview') || 'null'); } catch (e) {}
+  const pts = rd.legs.flat().length ? rd.legs.flat() : rd.pts;
+  setTimeout(() => {
+    map.invalidateSize();
+    if (v && v.date === curDate) map.setView(v.c, v.z, {animate: false});
+    else map.fitBounds(L.latLngBounds(pts), {padding: [40, 40], maxZoom: 17, animate: false});
+  }, 0);
+};
 $('dDel').onclick = async () => {
   if (!await ask(`${dlabel(dayView)} の記録（ルート・メモ・写真）を削除しますか？元に戻せません。`, '削除する', 'やめる', 'warn')) return;
   days.delete(dayView); await DB.del('days', dayView);
