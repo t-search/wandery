@@ -79,9 +79,13 @@ header{gap:6px}
 
 #pDay{max-height:52%;overflow-y:auto}
 #pDay h2{font-size:17px;margin:0;text-align:center}
-#pDay .dhead{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:8px}
-#pDay .dhead{gap:6px}
-#pDay .dhead button{min-height:36px;height:36px;padding:0 16px;flex:none}
+/* 日付の左に再生（▶／■）、右にオールクリア。日付は真ん中（2026-12-22） */
+#pDay .dhead{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:6px;margin-bottom:8px}
+#pDay .dhead h2{white-space:nowrap;font-size:16px}
+@media(max-width:350px){#pDay .dhead h2{font-size:14px}}
+#pDay .dhead button{min-height:40px;height:40px;white-space:nowrap}
+#dPlay{justify-self:start;width:52px;padding:0;display:grid;place-items:center}
+#dDel{justify-self:end;padding:0 7px;font-size:12px}
 #pDay .dhead .arrow{padding:0 10px;background:#eef1ee;color:var(--g);font-size:20px}
 #pDay .dhead .arrow:disabled{opacity:.3}
 #pDay .km{text-align:center;color:var(--sub);font-size:14px;margin-bottom:8px}
@@ -90,6 +94,10 @@ header{gap:6px}
 .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .photos .add{aspect-ratio:1;border:1px solid var(--line);background:none;color:var(--sub);border-radius:10px;font-size:14px;min-height:0;display:flex;align-items:center;justify-content:center}
+/* 記録画面の写真：横1列に5つちょうど。増えたら右へスクロールし、必ず5つがそろう位置で止まる（2026-12-22） */
+#photos{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#photos::-webkit-scrollbar{display:none}
+#photos>*{flex:0 0 calc((100% - 24px)/5);width:auto;min-width:0;padding:0;scroll-snap-align:start}
 
 .page{flex:1;overflow-y:auto;padding:12px 14px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;text-align:left;min-height:0}
@@ -175,7 +183,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .seg{display:flex;gap:6px;margin-bottom:12px}
 .seg button{flex:1;min-height:40px;background:#eef1ee;color:var(--sub)}
 .seg button.on{background:var(--g);color:#fff;font-weight:700}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);background:rgba(20,30,25,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:2100;display:none;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);background:rgba(20,30,25,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:2100;display:none;width:max-content;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
@@ -216,13 +224,9 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 <!-- 1日の記録 -->
 <div id="pDay" class="panel hide">
-  <div class="dhead"><h2 id="dTitle"></h2></div>
+  <div class="dhead"><button class="go" id="dPlay" aria-label="再生"></button><h2 id="dTitle"></h2><button class="warn" id="dDel">オールクリア</button></div>
   <textarea id="memo" class="pen" placeholder=" " aria-label="メモ"></textarea>
   <div class="photos" id="photos"></div>
-  <div class="row">
-    <button class="go" id="dPlay">▶ 再生</button>
-    <button class="warn" id="dDel">オールクリア</button>
-  </div>
 </div>
 
 <div id="pStats" class="page hide"></div>
@@ -249,7 +253,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21zi';
+const VER = '2026.12.22b';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -815,7 +819,7 @@ function offsetPath(pts, m, o) {
   return out;
 }
 // 線を描く。その日の画面では往復した所を2本に分ける。全期間は1本のまま
-// 向きは矢印をやめ、記録画面の［▶ 再生］でなぞって見せる（2026-12-21）
+// 向きは矢印をやめ、記録画面の［▶］でなぞって見せる（2026-12-21）
 function drawPaths(paths, layer, ctx = []) {
   const w = weight();
   paths = paths.filter(p => p && p.length >= 2);
@@ -1385,7 +1389,7 @@ function openDay(d) {
   $('dTitle').textContent = dlabel(d);
   if (!listFrom) writeDate = d;
   $('memo').value = day.memo;
-  drawPhotos();
+  drawPhotos(); $('photos').scrollLeft = 0;
   render();
   const pts = day.segIds.flatMap(id => segs.get(id)?.pts || []).concat(day.lines.flatMap(l => l.pts));
   // ルートの無い日は、自宅を真ん中に起動時と同じ倍率（17）で出す（2026-12-21）
@@ -1398,16 +1402,26 @@ function openDay(d) {
 // なぞり再生：点が家を出て、歩いた順に線をたどって家まで戻る（全体で約15秒、道のりに比例した一定の速さ）
 const PLAY_SEC = 15;
 const playLayer = L.layerGroup().addTo(map);
-let playRaf = null;
-function stopPlay() {
+// ▶ で動き出し（表示は ■）、■ でその場に止まる（表示は ▶）。もう一度 ▶ で止まった所から続き。終わったら ▶（2026-12-22）
+const ICON_PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17L21 12z"/></svg>';
+const ICON_STOP = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>';
+let playRaf = null, playStep = null, playEnd = null;   // playStep：再生の途中（止めている間も残す）
+function playBtn(on) { $('dPlay').innerHTML = on ? ICON_STOP : ICON_PLAY; $('dPlay').setAttribute('aria-label', on ? '止める' : '再生'); }
+function stopPlay() {   // 再生をやめて最初に戻す（別の日・別の画面へ移るときなど）
   if (playRaf) cancelAnimationFrame(playRaf);
-  playRaf = null; playLayer.clearLayers();
-  $('dPlay').textContent = '▶ 再生';
+  clearTimeout(playEnd);
+  playRaf = playStep = playEnd = null; playLayer.clearLayers(); playBtn(false);
 }
+playBtn(false);
 $('dPlay').onclick = () => {
-  if (playRaf) { stopPlay(); return; }
+  if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; playBtn(false); return; }   // その場で止める
+  if (!playStep) { stopPlay(); playStep = makePlay(); }
+  if (!playStep) { toast('ルートは登録されていません'); return; }
+  playBtn(true); playRaf = requestAnimationFrame(playStep);
+};
+function makePlay() {
   const paths = chainOrder(shownPaths.filter(p => p.length >= 2), p => [p[0], p[p.length - 1]]).flat();
-  if (!paths.length) { toast('この日のルートはまだありません'); return; }
+  if (!paths.length) return null;
   // 点を1列に並べ、離れた線へ移る所（jump）は道のりに数えず、青い線も引かない
   const pts = [], brk = [], dist = [];
   const c = Math.cos(paths[0][0][0] * Math.PI / 180);
@@ -1420,10 +1434,11 @@ $('dPlay').onclick = () => {
   const runs = upto => { const r = []; for (let k = 0; k < upto; k++) { if (brk[k] || !r.length) r.push([]); r[r.length - 1].push(pts[k]); } return r; };
   const trail = L.polyline([[pts[0]]], {color: '#2b679a', weight: weight(), opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false}).addTo(playLayer);
   const dot = L.circleMarker(pts[0], {radius: 8, color: '#fff', weight: 3, fillColor: '#2b679a', fillOpacity: 1, interactive: false}).addTo(playLayer);
-  const t0 = performance.now(); let i = 1;
-  $('dPlay').textContent = '■ 止める';
+  let i = 1, spent = 0, last = null;   // spent：動いていた時間だけを足す（止めている間は数えない）
   const step = now => {
-    const d = Math.min(1, (now - t0) / (PLAY_SEC * 1000)) * total;
+    if (last !== null) spent += now - last;
+    last = now;
+    const d = Math.min(1, spent / (PLAY_SEC * 1000)) * total;
     while (i < pts.length - 1 && dist[i] < d) i++;
     const a = pts[i - 1], b = pts[i], seg = dist[i] - dist[i - 1], t = seg ? Math.max(0, Math.min(1, (d - dist[i - 1]) / seg)) : 1;
     const q = brk[i] ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];   // 離れた線へは一瞬で移る
@@ -1431,10 +1446,10 @@ $('dPlay').onclick = () => {
     const r = runs(i); if (!brk[i] && r.length) r[r.length - 1].push(q);
     trail.setLatLngs(r.length ? r : [[q]]);   // 通ってきた所は青く
     if (d < total) playRaf = requestAnimationFrame(step);
-    else { playRaf = null; setTimeout(() => { if (!playRaf) stopPlay(); }, 1500); }
+    else { playRaf = playStep = null; playBtn(false); playEnd = setTimeout(stopPlay, 1500); }   // 終わったら ▶。青い線は少し残して消す
   };
-  playRaf = requestAnimationFrame(step);
-};
+  return now => { last = null; step(now); };   // 動かし始め・続きの1コマ目は、止めていた時間を数えない
+}
 function drawPhotos() {
   const day = getDay(dayView);
   $('photos').innerHTML = day.photos.map((p, i) => `<img src="${p}" data-i="${i}" alt="">`).join('') + '<button class="add" id="addPh" aria-label="写真を追加">' + CAM + '</button>';
@@ -1473,7 +1488,7 @@ $('photoIn').onchange = async e => {
   for (const f of files) { try { day.photos.push(await shrink(f)); } catch (err) { toast('読み込めない写真がありました'); } }
   if (dayView) day.memo = $('memo').value;
   await saveDay(day);
-  if (dayView) drawPhotos(); else toast(`写真を${files.length}枚入れました`);
+  if (dayView) { drawPhotos(); $('photos').scrollLeft = $('photos').scrollWidth; } else toast(`写真を${files.length}枚入れました`);
 };
 let vIdx = 0;
 function openViewer(i) { vIdx = i; $('vDel').style.display = ''; $('vImg').src = getDay(dayView).photos[i]; $('viewer').classList.add('open'); }
