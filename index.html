@@ -25,6 +25,9 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .ts{background:#fff;color:#aa003e;font-weight:800;font-size:11.9px;text-decoration:none;border-radius:8px;padding:6px 10px;line-height:1}
 .hb{min-height:28px;padding:0 12px;border-radius:8px;background:var(--o);color:#fff;font-weight:700;font-size:14px;line-height:1}
 .hb.on{box-shadow:0 0 0 2px #fff inset}
+#hPhoto{padding:0 8px}
+#hPhoto svg{display:block}
+header{gap:6px}
 
 #mapWrap{flex:1;min-height:0;position:relative}
 #mapWrap.hide{display:none}
@@ -81,9 +84,6 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 #pDay .dhead button{min-height:36px;height:36px;padding:0 16px;flex:none}
 #pDay .dhead .arrow{padding:0 10px;background:#eef1ee;color:var(--g);font-size:20px}
 #pDay .dhead .arrow:disabled{opacity:.3}
-#pDay .dhead #dPaint{margin-left:6px}
-#pDay .dhead #dMark{margin-left:0}
-#pDay .dhead #dMark.on{box-shadow:0 0 0 2px #fff inset,0 0 0 2px var(--o)}
 #pDay .km{text-align:center;color:var(--sub);font-size:14px;margin-bottom:8px}
 #memo{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;min-height:70px}
 .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
@@ -102,6 +102,10 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .big .v small{font-size:16px;font-weight:600;margin-left:4px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ver{text-align:center;color:var(--sub);font-size:13px;margin-top:16px}
+.gH{font-size:18px;margin:4px 0 8px;color:var(--g)}
+.gBody{line-height:1.7;font-size:15px}
+.gFoot{margin-top:24px;text-align:center}
+.gTs{display:inline-block;border:1px solid var(--line);font-size:14px;padding:8px 16px}
 
 nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;border-radius:0;color:var(--sub);font-size:13px;min-height:30px;padding:0}
@@ -116,6 +120,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
 #viewer .row{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 #pMain .row button{padding:0 6px;font-size:15px}
+#pMain .row button.ar{flex:.6;font-size:16px}
 .here svg{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .pinS{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9cdf2 0,#5d9ad6 45%,#3a78b8 100%);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #locBtn{position:absolute;right:10px;top:84px;z-index:900;width:34px;height:34px;min-height:0;padding:0;border-radius:4px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
@@ -168,8 +173,10 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 <header>
   <h1>Wandery</h1>
+  <button class="hb hide" id="hRoute">ルート</button>
   <button class="hb" id="hMark">マーク</button>
-  <a class="ts" href="https://t-search.github.io/">T-SEARCH</a>
+  <button class="hb hide" id="hMemo">メモ</button>
+  <button class="hb hide" id="hPhoto" aria-label="写真を追加"></button>
 </header>
 
 <div id="mapWrap">
@@ -188,17 +195,19 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
     </div>
     <div class="seg" style="display:none"><button id="scDay" class="on">この日</button><button id="scAll">全期間</button></div>
     <div class="row" id="drawRow">
-      <button class="light" id="bUndo" disabled>1つ戻す</button>
-      <button class="light" id="bErase">線を消す</button>
-      <button class="dark" id="bStop">戻る</button>
+      <button class="light ar" id="bUndo" disabled aria-label="1つ戻す">◀</button>
+      <button class="light ar" id="bRedo" disabled aria-label="1つ進む">▶</button>
+      <button class="light ar" id="bErase" aria-label="線を消す"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.2 3.8 20.2 7.8a1.5 1.5 0 0 1 0 2.1L11 19H6.5L3.8 16.3a1.5 1.5 0 0 1 0-2.1L14.1 3.8a1.5 1.5 0 0 1 2.1 0z"/><path d="m9 9 6 6"/><path d="M11 19h9"/></svg></button>
+      <button class="go" id="bFix" disabled>決定</button>
     </div>
+
   </div>
   <button id="locBtn" aria-label="現在地"><svg width="20" height="26" viewBox="0 0 24 32"><defs><linearGradient id="pgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgB)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg></button>
 </div>
 
 <!-- 1日の記録 -->
 <div id="pDay" class="panel hide">
-  <div class="dhead"><button class="arrow" id="dPrev" aria-label="前の日">‹</button><h2 id="dTitle"></h2><button class="arrow" id="dNext" aria-label="次の日">›</button><button class="go" id="dPaint">ルート</button><button class="go" id="dMark">マーク</button></div>
+  <div class="dhead"><button class="arrow" id="dPrev" aria-label="前の日">‹</button><h2 id="dTitle"></h2><button class="arrow" id="dNext" aria-label="次の日">›</button></div>
   <textarea id="memo" placeholder="メモ"></textarea>
   <div class="photos" id="photos"></div>
   <div class="row">
@@ -208,11 +217,17 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 </div>
 
 <div id="pStats" class="page hide"></div>
+<div id="pGuide" class="page hide">
+  <h2 class="gH">ガイド</h2>
+  <div class="gBody" id="gBody"><p class="empty" style="margin-top:20px">使い方の説明は、これから書きます。</p></div>
+  <div class="gFoot"><a class="ts gTs" href="https://t-search.github.io/">T-SEARCH</a><div class="ver" id="gVer"></div></div>
+</div>
 
 <nav>
   <button id="tMap" class="on">地図</button>
   <button id="tList">記録</button>
   <button id="tStats">実績</button>
+  <button id="tGuide">ガイド</button>
 </nav>
 
 <div id="sheet"><div class="box" id="sheetBox"></div></div>
@@ -224,7 +239,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21g';
+const VER = '2026.12.21q';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -521,7 +536,11 @@ function render() {
   const w = weight(), ids = new Set();
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
-    for (const l of d.lines || []) if (!(rd && l.id === rd.id)) L.polyline(trimSpurs(l.pts), LINE(w)).addTo(paintLayer);   // 引いている最中の線は drawDraft が描く
+    for (const l of d.lines || []) if (!(rd && l.id === rd.id)) {
+      L.polyline(trimSpurs(l.pts), LINE(w)).addTo(paintLayer);
+      // 決定していない線は、描いている時と同じ白丸（最後の点は色付き）のまま見せる
+      if (l.draft && l.taps && !(painting && erasing)) l.taps.forEach((t, i) => L.marker(t, {interactive: false, zIndexOffset: 2900, icon: L.divIcon({className: '', html: `<div class="rpt${i === l.taps.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(paintLayer));
+    }   // 引いている最中の線は drawDraft が描く
   }
   for (const id of ids) { const sg = segs.get(id); if (sg) L.polyline(sg.pts, LINE(w)).addTo(paintLayer); }
   drawDraft();
@@ -535,7 +554,7 @@ function pinScale(z = map.getZoom()) {
   c.toggle('nopin', z < 14);   // 14より引いたら印を消す（すっと薄くして消す）
 }
 pinScale();
-map.on('zoomend', () => { paintLayer.eachLayer(l => l.setStyle({weight: weight()})); pinScale(); });
+map.on('zoomend', () => { render(); pinScale(); });
 // 地図の拡大・縮小の動き（0.25秒）と同時に印も大きさを変える
 map.on('zoomanim', e => pinScale(e.zoom));
 // 指でつまんで拡大・縮小しているあいだは、指に合わせてそのまま変える
@@ -546,18 +565,19 @@ map.getContainer().addEventListener('touchend', e => { if (e.touches.length < 2)
 /* ========== ルートを引く ========== */
 // 点を順にタップ → 2点がどちらも道路の上なら道なり（一番近い道筋）、どちらかが外れていれば直線で結ぶ
 let painting = false, erasing = false, working = false;
+let eraseHist = [], eraseRedo = [];   // 消しゴムで消した区間の ◀▶ 用
 let rd = null;   // 引いている途中 {pts:[[緯度,経度]], road:[道路の上か], legs:[[点列]]}
 const draftLayer = L.layerGroup().addTo(map);
 function banner() {
-  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? '消す線をタップ' : '歩いた所を順にタップ';
+  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? '消す区間をタップ' : '歩いた所を順にタップ → 決定';
 }
 function setPainting(on) {
   if (!on && painting) finishDraft();
   painting = on;
-  if (on) setPinMode(false);
-  if (!on) { erasing = false; scope = 'day'; }
+  if (on) { setPinMode(false); resumeDraft(); }
+  if (!on) { erasing = false; scope = 'day'; eraseHist = []; eraseRedo = []; }
   $('pMain').classList.toggle('open', on);
-  $('hMark').classList.toggle('hide', on || view !== 'map'); tabs();
+  hdr(); tabs();
   $('scDay').classList.toggle('on', scope === 'day'); $('scAll').classList.toggle('on', scope === 'all');
   $('bErase').classList.toggle('on', erasing);
   $('drawRow').style.visibility = scope === 'all' ? 'hidden' : '';
@@ -565,10 +585,13 @@ function setPainting(on) {
   on ? map.doubleClickZoom.disable() : map.doubleClickZoom.enable();
   updUndo(); render();
 }
-const updUndo = () => { $('bUndo').disabled = !(rd && rd.pts.length); };
+const updUndo = () => {
+  if (erasing) { $('bUndo').disabled = !eraseHist.length; $('bRedo').disabled = !eraseRedo.length; $('bFix').disabled = false; return; }
+  $('bUndo').disabled = !(rd && rd.pts.length); $('bRedo').disabled = !(rd && rd.redo && rd.redo.length); $('bFix').disabled = false;
+};
 $('scDay').onclick = () => { scope = 'day'; setPainting(true); };
 $('scAll').onclick = () => { finishDraft(); scope = 'all'; erasing = false; setPainting(true); };
-$('bErase').onclick = () => { finishDraft(); erasing = !erasing; setPainting(true); };
+$('bErase').onclick = async () => { if (rd && rd.pts.length >= 2) await saveDraft(rd); rd = null; erasing = !erasing; setPainting(true); };
 
 // 道路に吸い付ける：近くの道の線分と、その上のいちばん近い点
 function snap(p) {
@@ -664,14 +687,19 @@ async function placePoint(p) {   // 道路の近くなら道路の上に置く
 }
 function drawDraft() {
   draftLayer.clearLayers();
+  if (painting && erasing) {   // 線を消す：その日の線の点（タップした所）を白丸で見せる。区間＝白丸と白丸のあいだ
+    for (const l of getDay(curDate).lines) for (const t of l.taps || [])
+      L.marker(t, {interactive: false, zIndexOffset: 3000, icon: L.divIcon({className: '', html: '<div class="rpt"></div>', iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
+    return;
+  }
   if (!rd) return;
   const w = weight();
-  for (const lg of rd.legs) if (lg) L.polyline(trimSpurs(lg), LINE(w)).addTo(draftLayer);   // 引いている最中も実線（保存後と同じ見た目）
+  for (const lg of rd.legs) if (lg) L.polyline(trimSpurs(lg), LINE(w)).addTo(draftLayer);   // 引いている間も実線。点は白丸、最後の点だけ色付き
   rd.pts.forEach((p, i) => {
     const m = L.marker(p, {draggable: true, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt${i === rd.pts.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
     m.on('dragend', async () => {   // 点を動かしたら、前後の線を引き直す
       const ll = m.getLatLng(), r = await placePoint([ll.lat, ll.lng]);
-      rd.pts[i] = r.pt; rd.road[i] = r.road;
+      rd.pts[i] = r.pt; rd.road[i] = r.road; rd.redo = [];
       busy(true);
       try {
         if (i > 0) rd.legs[i - 1] = await legPath(i);
@@ -688,15 +716,31 @@ async function saveDraft(d) {
   for (const lg of d.legs) for (const q of lg || []) { const l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q); }
   const clean = trimSpurs(pts);
   const day = getDay(d.date), i = day.lines.findIndex(l => l.id === d.id);
-  if (clean.length >= 2) { if (i >= 0) day.lines[i].pts = clean; else day.lines.push({id: d.id, pts: clean}); }
+  // 区間ごとに消せるよう、タップした点（taps）と区間（legs）も残す。draft：確定前
+  const line = {id: d.id, pts: clean, taps: d.pts.slice(), road: d.road.slice(), legs: d.legs.slice(), draft: !d.fixed};
+  if (clean.length >= 2) { if (i >= 0) day.lines[i] = line; else day.lines.push(line); }
   else if (i >= 0) day.lines.splice(i, 1);
   else return;
   await saveDay(day);
 }
-async function finishDraft() {   // 引き終わり：保存はもう済んでいるので、点を消して普通の表示に戻すだけ
+// 決定せずに画面を離れても線は残る。次にその日のルートを開くと続きから
+async function finishDraft() {
   const d = rd; rd = null; draftLayer.clearLayers(); updUndo();
   if (d) render();
 }
+function resumeDraft() {
+  if (rd || erasing) return;
+  const l = getDay(curDate).lines.find(x => x.draft && x.taps);
+  if (l) rd = {id: l.id, date: curDate, pts: l.taps.slice(), road: l.road.slice(), legs: l.legs.slice(), redo: []};
+}
+// 決定：最後の点の色付きの丸と白丸が消え、実線だけが残る
+// 決定したら日付ルート画面を閉じて記録画面へ（◀▶ で戻せるのはここまで）
+$('bFix').onclick = async () => {
+  // 決定がルート画面の唯一の出口（決定するまでは、どこへ行っても描画中のまま）
+  if (rd && rd.pts.length >= 2) { const d = rd; d.fixed = true; await saveDraft(d); }
+  rd = null; draftLayer.clearLayers();
+  const day = curDate; setPainting(false); openDay(day);
+};
 // 線を消す：タップした所に一番近い線（この日の分）
 function eraseAt(p) {
   const day = getDay(curDate), c = Math.cos(p[0] * Math.PI / 180);
@@ -704,14 +748,39 @@ function eraseAt(p) {
   const X = q => (q[1] - p[1]) * c * 111320, Y = q => (q[0] - p[0]) * 110540;
   const dLine = pts => { let m = Infinity; for (let i = 1; i < pts.length; i++) { const ax = X(pts[i - 1]), ay = Y(pts[i - 1]), dx = X(pts[i]) - ax, dy = Y(pts[i]) - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0; m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return m; };
   let best = null, bd = tol;
-  day.lines.forEach((l, i) => { const d = dLine(l.pts); if (d < bd) { bd = d; best = {kind: 'line', i}; } });
-  day.segIds.forEach((id, i) => { const sg = segs.get(id); if (sg) { const d = dLine(sg.pts); if (d < bd) { bd = d; best = {kind: 'seg', i}; } } });
-  if (!best) { toast('近くにこの日の線がありません'); return; }
-  ask('この線を削除しますか？', '削除する', 'やめる', 'warn').then(async ok => {
-    if (!ok) return;
-    if (best.kind === 'line') day.lines.splice(best.i, 1); else day.segIds.splice(best.i, 1);
-    await saveDay(day); render(); toast('削除しました');
+  day.lines.forEach((l, i) => {
+    if (rd && l.id === rd.id) return;   // 引き途中の線は ◀ で戻す
+    if (l.legs && l.legs.length) l.legs.forEach((lg, j) => { const d = dLine(lg); if (d < bd) { bd = d; best = {kind: 'leg', i, j, pts: lg}; } });
+    else { const d = dLine(l.pts); if (d < bd) { bd = d; best = {kind: 'line', i, pts: l.pts}; } }   // 古い線は1本まるごと
   });
+  day.segIds.forEach((id, i) => { const sg = segs.get(id); if (sg) { const d = dLine(sg.pts); if (d < bd) { bd = d; best = {kind: 'seg', i, pts: sg.pts}; } } });
+  if (!best) { toast('近くにこの日の線がありません'); return; }
+  // 確認なしですぐ消す。間違えたら ◀ で戻す（消す前の状態を覚えておく）
+  const snapOf = () => JSON.stringify({lines: day.lines, segIds: day.segIds});
+  const before = snapOf();
+  (async () => {
+    if (best.kind === 'leg') {
+      // 区間 j（点 j → 点 j+1）を消し、前後を別々の線に分ける
+      const l = day.lines[best.i], j = best.j, out = [];
+      const mk = (a, b) => {   // 点 a〜b の部分
+        if (b - a < 1) return;
+        const legs = l.legs.slice(a, b), pts = [];
+        for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); }
+        out.push({id: 'l' + Date.now() + out.length, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), legs, draft: !!l.draft});
+      };
+      mk(0, j); mk(j + 1, l.taps.length - 1);
+      day.lines.splice(best.i, 1, ...out);
+    } else if (best.kind === 'line') day.lines.splice(best.i, 1);
+    else day.segIds.splice(best.i, 1);
+    eraseHist.push({date: day.date, before, after: snapOf()}); eraseRedo = [];
+    await saveDay(day); render(); updUndo();    // render → drawDraft で白丸も描き直す
+  })();
+}
+// 消した区間を ◀ で戻す・▶ でもう一度消す（ルートの画面を閉じるまで）
+async function applySnap(date, snap) {
+  const day = getDay(date), o = JSON.parse(snap);
+  day.lines = o.lines; day.segIds = o.segIds;
+  await saveDay(day); render(); updUndo();
 }
 map.on('click', async e => {
   if (pinMode) { placePin(e.latlng); return; }
@@ -723,18 +792,39 @@ map.on('click', async e => {
   busy(true);
   try {
     const r = await placePoint(p);
-    if (!rd) rd = {id: 'l' + Date.now(), date: curDate, pts: [], road: [], legs: []};
-    rd.pts.push(r.pt); rd.road.push(r.road);
+    if (!rd) rd = {id: 'l' + Date.now(), date: curDate, pts: [], road: [], legs: [], redo: []};
+    rd.pts.push(r.pt); rd.road.push(r.road); rd.redo = [];
     if (rd.pts.length > 1) rd.legs.push(await legPath(rd.pts.length - 1));
   } finally { busy(false); drawDraft(); updUndo(); await saveDraft(rd); }
 });
 // 上のバーの「ルート」、下の「閉じる」（線は引いた時点で保存済み。閉じるだけ）
-$('bStop').onclick = () => { const d = curDate; setPainting(false); openDay(d); };   // 日付ルート画面 → 日付画面
-$('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取り消す
+$('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取り消す（消しゴムの間は、消した区間を戻す）
+  if (erasing) { const h = eraseHist.pop(); if (h) { eraseRedo.push(h); applySnap(h.date, h.before); } return; }
   if (!rd || !rd.pts.length) return;
   const d = rd;
-  d.pts.pop(); d.road.pop(); d.legs.pop();
-  if (!d.pts.length) rd = null;
+  d.redo = d.redo || [];
+  d.redo.push({pt: d.pts.pop(), road: d.road.pop(), leg: d.pts.length ? d.legs.pop() : null});
+  drawDraft(); updUndo(); saveDraft(d);
+};
+// ルート画面のまま、その日のメモ・写真・マークを記録できる
+$('hPhoto').innerHTML = CAM.replace('width="26" height="26"', 'width="22" height="22"');
+$('hPhoto').onclick = () => $('photoIn').click();
+$('hMemo').onclick = () => {
+  if (view === 'day') { $('memo').focus(); return; }   // 記録画面ではメモ欄へ
+  const day = getDay(curDate);
+  $('sheetBox').innerHTML = `<h3>${esc(dlabel(curDate))} のメモ</h3><textarea id="sMemo" style="width:100%;min-height:140px;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(day.memo)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="dark" id="sMemoOk">閉じる</button></div>`;
+  $('sheet').classList.add('open');
+  let t = null;
+  const save = async () => { clearTimeout(t); t = null; const d = getDay(curDate); d.memo = $('sMemo').value; await saveDay(d); };
+  $('sMemo').oninput = () => { clearTimeout(t); t = setTimeout(save, 400); };   // 打つと自動で保存
+  $('sMemoOk').onclick = async () => { await save(); closeSheet(); };
+};
+$('bRedo').onclick = () => {   // ◀ で戻した点を1つずつ元に戻す（消しゴムの間は、戻した区間をもう一度消す）
+  if (erasing) { const h = eraseRedo.pop(); if (h) { eraseHist.push(h); applySnap(h.date, h.after); } return; }
+  if (!rd || !rd.redo || !rd.redo.length) return;
+  const d = rd, it = d.redo.pop();
+  d.pts.push(it.pt); d.road.push(it.road); if (d.pts.length > 1) d.legs.push(it.leg);
   drawDraft(); updUndo(); saveDraft(d);
 };
 
@@ -853,12 +943,13 @@ async function ensureStart() {
 let pinMode = false;
 function setPinMode(on) {
   pinMode = on;
-  $('hMark').classList.toggle('on', on); $('dMark').classList.toggle('on', on);
+  $('hMark').classList.toggle('on', on);
   if (on) {
-    if (painting) setPainting(false);
+    if (painting && erasing) { erasing = false; setPainting(true); pinMode = true; $('hMark').classList.add('on'); }
     $('banner').textContent = 'マークを置く場所をタップ';
     $('banner').classList.add('on');
-  } else if (!painting) $('banner').classList.remove('on');
+  } else if (painting) banner();
+  else $('banner').classList.remove('on');
 }
 $('hMark').onclick = () => setPinMode(!pinMode);
 
@@ -960,7 +1051,7 @@ function askInline(msg) { return Promise.resolve(window.confirm ? confirm(msg) :
 
 function openPin(id) {
   const p = pins.get(id); if (!p) return;
-  setPainting(false); setPinMode(false);
+  setPinMode(false);   // ルートを描いている途中でも、描画中のままマークを開く
   editPin(p, false);   // 印をタップしたら、すぐ詳細の画面
 }
 let moving = null;
@@ -1017,16 +1108,26 @@ function setDate(d) {
 function updateNums() {
   // 距離の表示はやめた（2026-12-20）。塗った道の長さのデータは残してある
 }
-const shift = n => { const d = dparse(curDate); d.setDate(d.getDate() + n); if (dstr(d) <= today()) setDate(dstr(d)); };
+// ルート画面で日付を変えたら、その日の画面へ（その日に描画中の線があれば、そのままルートを描く状態）
+const shift = n => { const d = dparse(curDate); d.setDate(d.getDate() + n); if (dstr(d) <= today()) openDay(dstr(d)); };
 $('prevD').onclick = () => shift(-1);
 $('nextD').onclick = () => shift(1);
 $('dateBtn').onclick = () => { $('dateIn').value = curDate; $('dateIn').max = today(); try { $('dateIn').showPicker(); } catch (e) { $('dateIn').click(); } };
-$('dateIn').onchange = () => { if ($('dateIn').value) setDate($('dateIn').value); };
+$('dateIn').onchange = () => { if ($('dateIn').value) openDay($('dateIn').value); };
 
 /* ========== 1日の記録（メモ・写真） ========== */
 let dayView = null;
+const hasDraft = d => getDay(d).lines.some(l => l.draft && l.taps);
 function openDay(d) {
   flushMemo();
+  if (!listFrom) writeDate = d;
+  // 描画中（決定していない線）がある日は、ルートを描く状態で開く
+  if (hasDraft(d)) {
+    setPinMode(false); dayView = null; show('map'); setDate(d); setPainting(true);
+    const l = getDay(d).lines.find(x => x.draft && x.taps);
+    setTimeout(() => { map.invalidateSize(); if (l && l.pts.length) map.fitBounds(L.latLngBounds(l.pts), {padding: [40, 40], maxZoom: 17}); }, 0);
+    return;
+  }
   dayView = d; setPainting(false); show('day');
   const day = getDay(d);
   $('dTitle').textContent = dlabel(d);
@@ -1072,10 +1173,11 @@ $('photoIn').onchange = async e => {
     for (const f of files) { try { draft.photos.push(await shrink(f)); } catch (err) { toast('読み込めない写真がありました'); } }
     drawDraftPhotos(); return;
   }
-  const day = getDay(dayView);
+  const day = getDay(dayView || curDate);   // ルート画面からはその日の記録へ
   for (const f of files) { try { day.photos.push(await shrink(f)); } catch (err) { toast('読み込めない写真がありました'); } }
-  day.memo = $('memo').value;
-  await saveDay(day); drawPhotos();
+  if (dayView) day.memo = $('memo').value;
+  await saveDay(day);
+  if (dayView) drawPhotos(); else toast(`写真を${files.length}枚入れました`);
 };
 let vIdx = 0;
 function openViewer(i) { vIdx = i; $('vDel').style.display = ''; $('vImg').src = getDay(dayView).photos[i]; $('viewer').classList.add('open'); }
@@ -1090,8 +1192,15 @@ const dayShift = n => { const x = dparse(dayView); x.setDate(x.getDate() + n); c
 $('dPrev').onclick = () => dayShift(-1);
 $('dNext').onclick = () => dayShift(1);
 $('dBack').onclick = () => show(listFrom ? 'stats' : 'map');
-$('dMark').onclick = () => setPinMode(!pinMode);   // 記録画面のまま、上の地図に印を置く（印は日付に関係なく、地図画面にもそのまま出る）
-$('dPaint').onclick = () => { setDate(dayView); show('map'); setPainting(true); };
+// 上のバー：地図画面は［マーク］、記録画面は［ルート］［マーク］。記録画面のマークは画面はそのまま、上の地図に置く（日付に関係なく地図画面にも出る）
+// 上のバー：地図＝［マーク］、記録画面とルートを描いている間＝［ルート］［マーク］［メモ］［写真］
+function hdr() {
+  const rec = !allView && (view === 'day' || (view === 'map' && painting));
+  $('hMark').classList.toggle('hide', !(rec || (view === 'map' && !allView)));
+  ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
+  $('hRoute').classList.toggle('on', painting);
+}
+$('hRoute').onclick = () => { if (painting) return; setDate(dayView); show('map'); setPainting(true); };
 $('dDel').onclick = async () => {
   if (!await ask(`${dlabel(dayView)} の記録（ルート・メモ・写真）を削除しますか？元に戻せません。`, '削除する', 'やめる', 'warn')) return;
   days.delete(dayView); await DB.del('days', dayView);
@@ -1146,8 +1255,7 @@ function renderStats() {
     </div>
     <button class="go" id="bAll" style="width:100%;margin:4px 0 12px">全期間のルートを地図で見る</button>
     <div id="pList"></div>
-    <div class="row" style="margin-top:6px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
-    <div class="ver">ver ${VER}</div>`;
+    <div class="row" style="margin-top:6px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>`;
   $('bAll').onclick = showAll;
   renderList();
   $('bBackup').onclick = backup;
@@ -1155,7 +1263,7 @@ function renderStats() {
 }
 function showAll() {
   show('map'); allView = true; tabs(); render();
-  $('banner').textContent = '全期間のルート'; $('banner').classList.add('on'); $('allBack').classList.add('on'); $('hMark').classList.add('hide');
+  $('banner').textContent = '全期間のルート'; $('banner').classList.add('on'); $('allBack').classList.add('on'); hdr();
   const pts = [...days.values()].flatMap(d => d.segIds.flatMap(id => segs.get(id)?.pts || []).concat((d.lines || []).flatMap(l => l.pts)));
   setTimeout(() => { if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); else toast('まだルートがありません'); }, 0);
 }
@@ -1204,26 +1312,30 @@ function tabs() {
   $('tMap').classList.toggle('on', view === 'map' && !painting && !allView);
   $('tList').classList.toggle('on', dayCtx && !listFrom);
   $('tStats').classList.toggle('on', view === 'stats' || (dayCtx && listFrom) || allView);
+  $('tGuide').classList.toggle('on', view === 'guide');
 }
 function show(v) {
   flushMemo();
   view = v;
   if (v !== 'map') setPinMode(false);
   if (allView) { allView = false; $('allBack').classList.remove('on'); $('banner').classList.remove('on'); }
-  $('hMark').classList.toggle('hide', v !== 'map');
+  hdr();
   tabs();
   $('mapWrap').classList.toggle('hide', !(v === 'map' || v === 'day'));
   $('pDay').classList.toggle('hide', v !== 'day');
   $('pStats').classList.toggle('hide', v !== 'stats');
+  $('pGuide').classList.toggle('hide', v !== 'guide');
   if (v !== 'day') dayView = null;
   render();
   if (v === 'map') { updateNums(); setTimeout(() => map.invalidateSize(), 0); }
   if (v === 'stats') renderStats();
   if (v !== 'map') setPainting(false);
 }
-$('tMap').onclick = () => { listFrom = false; show('map'); };
+$('tMap').onclick = () => { listFrom = false; setPainting(false); show('map'); };
 $('tList').onclick = () => { listFrom = false; openDay(writeDate || today()); };
 $('tStats').onclick = () => show('stats');
+$('tGuide').onclick = () => show('guide');
+$('gVer').textContent = 'ver ' + VER;
 
 /* ========== 起動 ========== */
 (async () => {
