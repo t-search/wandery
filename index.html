@@ -215,6 +215,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <textarea id="memo" class="pen" placeholder=" " aria-label="メモ"></textarea>
   <div class="photos" id="photos"></div>
   <div class="row">
+    <button class="go" id="dPlay">▶ 再生</button>
     <button class="warn" id="dDel">オールクリア</button>
   </div>
 </div>
@@ -242,7 +243,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.21ze';
+const VER = '2026.12.21zf';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -539,26 +540,9 @@ function visibleDays() {
   return [];
 }
 const LINE = w => ({color: '#ff6b00', weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false});
-// 進む向きの矢印（2026-12-21）：線の上に白い「›」を画面で約70pxごとに。その日の記録画面・ルート画面だけ（全期間は出さない）
-function arrows(pts, layer) {
-  if (allView || (painting && scope === 'all') || !pts || pts.length < 2) return;
-  const sz = Math.max(10, weight() + 5), gap = 70;
-  const P = pts.map(q => map.latLngToLayerPoint(q));
-  let next = gap / 2, acc = 0;
-  for (let i = 1; i < P.length; i++) {
-    const a = P[i - 1], b = P[i], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
-    if (!len) continue;
-    const deg = Math.atan2(dy, dx) * 180 / Math.PI;
-    while (acc + len >= next) {
-      const t = (next - acc) / len, ll = map.layerPointToLatLng(L.point(a.x + dx * t, a.y + dy * t));
-      L.marker(ll, {interactive: false, zIndexOffset: 2000, icon: L.divIcon({className: '', html: `<svg width="${sz}" height="${sz}" viewBox="-5 -5 10 10" style="display:block;transform:rotate(${deg}deg)"><path d="M-2.2-3.4 1.8 0-2.2 3.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2]})}).addTo(layer);
-      next += gap;
-    }
-    acc += len;
-  }
-}
+let shownPaths = [];   // いま地図に出しているその日の線（なぞり再生で使う）
 function render() {
-  paintLayer.clearLayers();
+  paintLayer.clearLayers(); shownPaths = [];
   const w = weight(), ids = new Set();
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
@@ -819,14 +803,15 @@ function offsetPath(pts, m, o) {
   }
   return out;
 }
-// 線を描く。その日の画面では往復した所を2本に分けて矢印も付ける。全期間は1本のまま（矢印なし）
+// 線を描く。その日の画面では往復した所を2本に分ける。全期間は1本のまま
+// 向きは矢印をやめ、記録画面の［▶ 再生］でなぞって見せる（2026-12-21）
 function drawPaths(paths, layer, ctx = []) {
   const w = weight();
   paths = paths.filter(p => p && p.length >= 2);
   if (!paths.length) return;
   if (allView || (painting && scope === 'all')) { paths.forEach(p => L.polyline(p, LINE(w)).addTo(layer)); return; }
   const res = oppositeMarks(paths.concat(ctx.filter(p => p && p.length >= 2)));
-  paths.forEach((p, k) => { const off = offsetPath(res[k].pts, res[k].m, w * .65); L.polyline(off, LINE(w)).addTo(layer); arrows(off, layer); });
+  paths.forEach((p, k) => { const off = offsetPath(res[k].pts, res[k].m, w * .65); L.polyline(off, LINE(w)).addTo(layer); if (layer === paintLayer) shownPaths.push(off); });
 }
 async function legPath(i) {   // 点 i-1 から点 i までの線
   const a = rd.pts[i - 1], b = rd.pts[i];
@@ -1306,7 +1291,7 @@ $('dateBtn').onclick = () => { if (!painting || allView) return; const d = curDa
 let dayView = null;
 const hasDraft = d => getDay(d).lines.some(l => l.draft && l.taps);
 function openDay(d) {
-  flushMemo();
+  flushMemo(); stopPlay();
   if (!listFrom) writeDate = d;
   // どこから開いても記録画面（2026-12-21）。描画中の線の続きは上の［ルート］から
   dayView = d; setPainting(false); show('day');
@@ -1319,6 +1304,38 @@ function openDay(d) {
   const pts = day.segIds.flatMap(id => segs.get(id)?.pts || []).concat(day.lines.flatMap(l => l.pts));
   setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); }, 0);
 }
+// なぞり再生：点が家を出て、歩いた順に線をたどって家まで戻る（全体で約15秒、道のりに比例した一定の速さ）
+const PLAY_SEC = 15;
+const playLayer = L.layerGroup().addTo(map);
+let playRaf = null;
+function stopPlay() {
+  if (playRaf) cancelAnimationFrame(playRaf);
+  playRaf = null; playLayer.clearLayers();
+  $('dPlay').textContent = '▶ 再生';
+}
+$('dPlay').onclick = () => {
+  if (playRaf) { stopPlay(); return; }
+  const pts = [].concat(...shownPaths);
+  if (pts.length < 2) { toast('この日のルートはまだありません'); return; }
+  const c = Math.cos(pts[0][0] * Math.PI / 180), dist = [0];
+  for (let i = 1; i < pts.length; i++) dist.push(dist[i - 1] + Math.hypot((pts[i][1] - pts[i - 1][1]) * c * 111320, (pts[i][0] - pts[i - 1][0]) * 110540));
+  const total = dist[dist.length - 1] || 1;
+  const trail = L.polyline([pts[0]], {color: '#2b679a', weight: weight(), opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false}).addTo(playLayer);
+  const dot = L.circleMarker(pts[0], {radius: 8, color: '#fff', weight: 3, fillColor: '#2b679a', fillOpacity: 1, interactive: false}).addTo(playLayer);
+  const t0 = performance.now(); let i = 1;
+  $('dPlay').textContent = '■ 止める';
+  const step = now => {
+    const d = Math.min(1, (now - t0) / (PLAY_SEC * 1000)) * total;
+    while (i < pts.length - 1 && dist[i] < d) i++;
+    const a = pts[i - 1], b = pts[i], seg = dist[i] - dist[i - 1], t = seg ? Math.max(0, Math.min(1, (d - dist[i - 1]) / seg)) : 1;
+    const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    dot.setLatLng(q);
+    trail.setLatLngs(pts.slice(0, i).concat([q]));   // 通ってきた所は青く
+    if (d < total) playRaf = requestAnimationFrame(step);
+    else { playRaf = null; setTimeout(() => { if (!playRaf) stopPlay(); }, 1500); }
+  };
+  playRaf = requestAnimationFrame(step);
+};
 function drawPhotos() {
   const day = getDay(dayView);
   $('photos').innerHTML = day.photos.map((p, i) => `<img src="${p}" data-i="${i}" alt="">`).join('') + '<button class="add" id="addPh" aria-label="写真を追加">' + CAM + '</button>';
@@ -1500,7 +1517,7 @@ function tabs() {
   $('tGuide').classList.toggle('on', view === 'guide');
 }
 function show(v) {
-  flushMemo();
+  flushMemo(); stopPlay();
   view = v;
   if (v !== 'map') setPinMode(false);
   if (allView) { allView = false; $('allBack').classList.remove('on'); $('banner').classList.remove('on'); }
