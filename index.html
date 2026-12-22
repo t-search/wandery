@@ -284,7 +284,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.22n';
+const VER = '2026.12.22o';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -589,7 +589,7 @@ function render() {
   const w = weight(), ids = new Set();
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
-    const ls = (d.lines || []).filter(l => !(rd && l.id === rd.id));
+    const ls = chainOrder((d.lines || []).filter(l => !(rd && l.id === rd.id))).flat();   // 歩いた順（なぞり再生もこの順）
     drawPaths(ls.map(routePts), paintLayer, rd && rd.date === d.date ? [draftPts(rd)] : []);
     for (const l of ls) {
       // 決定していない線は、描いている時と同じ白丸（最後の点は色付き）のまま見せる
@@ -843,7 +843,7 @@ async function saveDraft(d) {
   const clean = trimSpurs(pts);
   const day = getDay(d.date), i = day.lines.findIndex(l => l.id === d.id);
   // 区間ごとに消せるよう、タップした点（taps）と区間（legs）も残す。draft：確定前
-  const line = {id: d.id, pts: clean, taps: d.pts.slice(), road: d.road.slice(), legs: d.legs.slice(), draft: !d.fixed};
+  const line = {id: d.id, t: drawnAt(d), cut: !!d.cut, pts: clean, taps: d.pts.slice(), road: d.road.slice(), legs: d.legs.slice(), draft: !d.fixed};
   if (clean.length >= 2) { if (i >= 0) day.lines[i] = line; else day.lines.push(line); }
   else if (i >= 0) day.lines.splice(i, 1);
   else return;
@@ -857,7 +857,7 @@ async function finishDraft() {
 function resumeDraft() {
   if (rd || erasing) return;
   const l = getDay(curDate).lines.find(x => x.draft && x.taps);
-  if (l) rd = {id: l.id, date: curDate, pts: l.taps.slice(), road: l.road.slice(), legs: l.legs.slice(), redo: []};
+  if (l) rd = {id: l.id, t: drawnAt(l), cut: isCut(l), date: curDate, pts: l.taps.slice(), road: l.road.slice(), legs: l.legs.slice(), redo: []};
 }
 // 決定：最後の点の色付きの丸と白丸が消え、実線だけが残る
 // 決定したら日付ルート画面を閉じて記録画面へ（◀▶ で戻せるのはここまで）
@@ -870,10 +870,23 @@ $('bFix').onclick = async () => {
 };
 // 線をつながる順に並べる：家にいちばん近い所から始まる線を最初に、あとは着いた所から始まる線を次々に
 // ends(x) → [始まり, 終わり]。戻り値は、つながったまとまり（chain）の並び
+// 1日に何度か出かけた日は、先に描いた線を先に（2026-12-22）。消しゴムで切った線（cut）がある間だけ、上の「つながる順」で並べる
+// t：描き始めた時刻。前の版の線には無いので id（l＋時刻）から読む。id が長いものは消しゴムで切られた線
 const JOIN_M = 15;
-function chainOrder(items, ends) {
+const drawnAt = l => l.t || +String(l.id || '').slice(1, 14) || 0;
+const isCut = l => l.cut || (!l.t && String(l.id || '').length > 14);
+const lineEnds = l => { const a = l.taps && l.taps.length ? l.taps : l.pts; return [a[0], a[a.length - 1]]; };
+function chainOrder(items, ends = lineEnds) {
   const pool = items.slice(), out = [], h = home(), hp = h ? [h.lat, h.lng] : null;
   const dm = (p, q) => { const c = Math.cos(p[0] * Math.PI / 180); return Math.hypot((p[1] - q[1]) * c * 111320, (p[0] - q[0]) * 110540); };
+  if (!items.some(isCut)) {
+    pool.sort((a, b) => drawnAt(a) - drawnAt(b));
+    for (const x of pool) {
+      const ch = out[out.length - 1];
+      if (ch && dm(ends(ch[ch.length - 1])[1], ends(x)[0]) < JOIN_M) ch.push(x); else out.push([x]);
+    }
+    return out;
+  }
   while (pool.length) {
     // その中で家にいちばん近いもの
     // 家の前から始まる線があればそれを最初に。なければ、前につながる線がない線を先頭の候補に（それもなければ全部）
@@ -896,8 +909,8 @@ function chainOrder(items, ends) {
 async function joinDay(date) {
   const day = getDay(date), ok = day.lines.filter(l => l.taps && l.legs && l.taps.length >= 2), rest = day.lines.filter(l => !ok.includes(l));
   if (!ok.length) return;
-  const merged = chainOrder(ok, l => [l.taps[0], l.taps[l.taps.length - 1]]).map(ch => {
-    const m = {id: ch[0].id, taps: ch[0].taps.slice(), road: ch[0].road.slice(), legs: ch[0].legs.slice(), draft: false};
+  const merged = chainOrder(ok).map(ch => {
+    const m = {id: ch[0].id, t: Math.min(...ch.map(drawnAt)), taps: ch[0].taps.slice(), road: ch[0].road.slice(), legs: ch[0].legs.slice(), draft: false};
     for (const n of ch.slice(1)) {
       const a = m.taps[m.taps.length - 1], b = n.taps[0];
       if (a[0] === b[0] && a[1] === b[1]) { m.taps.push(...n.taps.slice(1)); m.road.push(...n.road.slice(1)); m.legs.push(...n.legs); }
@@ -943,7 +956,7 @@ function eraseAt(p) {
         if (b - a < 1) return;
         const legs = l.legs.slice(a, b), pts = [];
         for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); }
-        out.push({id: 'l' + Date.now() + out.length, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), legs, draft: !!l.draft});
+        out.push({id: 'l' + Date.now() + out.length, t: drawnAt(l), cut: true, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), legs, draft: !!l.draft});
       };
       mk(0, j); mk(j + 1, l.taps.length - 1);
       day.lines.splice(best.i, 1, ...out);
@@ -1486,7 +1499,7 @@ $('dPlay').onclick = () => {
   playBtn(true); playRaf = requestAnimationFrame(playStep);
 };
 function makePlay() {
-  const paths = chainOrder(shownPaths.filter(p => p.length >= 2), p => [p[0], p[p.length - 1]]).flat();
+  const paths = shownPaths.filter(p => p.length >= 2);
   if (!paths.length) return null;
   // 点を1列に並べ、離れた線へ移る所（jump）は道のりに数えず、青い線も引かない
   const pts = [], brk = [], dist = [];
