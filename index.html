@@ -173,9 +173,15 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .tgrid .e.n{background:none;border:2px dashed var(--sub);color:var(--sub);font-size:20px}
 .tgrid button.on{outline:3px solid var(--o);outline-offset:-3px}
 /* 種類の並べ替え：長押しで持ち上げ、指で動かす（2026-12-22） */
+/* 地図の長押しで iPhone の「コピー｜調べる」が出ないように（2026-12-22） */
+#mapWrap,#mapWrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sortG button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sortG button.lift{position:relative;z-index:5;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35);outline:3px solid var(--o);outline-offset:-3px}
-.sortN{font-size:13px;color:var(--sub);text-align:center;margin:-2px 0 10px}
+.gT{font-size:16px;margin:16px 0 8px}
+.gL{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.gL dt{font-weight:700}
+.gL dd{margin:2px 0 12px}
+.gL dd:last-child{margin-bottom:0}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px 9px;padding:5px;margin:0 -5px 3px}
 .pick button{width:40px;height:40px;min-height:0;padding:0;font-size:20px;background:#eef1ee;border-radius:10px}
 /* 選んだもの：白いすき間＋濃い輪（どの色の上でも見分けられる）（2026-12-22） */
@@ -263,7 +269,9 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <div id="pStats" class="page hide"></div>
 <div id="pGuide" class="page hide">
   <h2 class="gH">ガイド</h2>
-  <div class="gBody" id="gBody"><p class="empty" style="margin-top:20px">使い方の説明は、これから書きます。</p></div>
+  <div class="gBody" id="gBody"><h3 class="gT">長押しでできること</h3>
+    <dl class="gL"><dt>ルートを描く時</dt><dd>前の点から直線で結ぶ<br>（タップは道に沿って結ぶ）</dd>
+    <dt>実績のマーク</dt><dd>動かして並べ替え</dd></dl></div>
   <div class="row" style="margin-top:14px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
   <div class="gFoot"><a class="brandLogo" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="blRow"><span class="blT">T</span><span class="blS">-SEARCH</span></span></a><div class="ver" id="gVer"></div></div>
 </div>
@@ -284,7 +292,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.22o';
+const VER = '2026.12.22p';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -556,7 +564,7 @@ const hasRoute = d => d && (d.segIds.length || (d.lines || []).length);
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('wandery_view') || '{}'); } catch (e) {}
 const START_Z = 17;   // 起動時の倍率
-const map = L.map('map', {zoomControl: false}).setView(saved.c || [35.2232, 138.6106], START_Z);
+const map = L.map('map', {zoomControl: false, tapHold: false}).setView(saved.c || [35.2232, 138.6106], START_Z);
 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
   maxZoom: 19, maxNativeZoom: 18,
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
@@ -798,7 +806,7 @@ function drawPaths(paths, layer, ctx = []) {
 }
 async function legPath(i) {   // 点 i-1 から点 i までの線
   const a = rd.pts[i - 1], b = rd.pts[i];
-  if (!rd.road[i - 1] || !rd.road[i]) return [a, b];
+  if ((rd.st && rd.st[i]) || !rd.road[i - 1] || !rd.road[i]) return [a, b];   // 長押しの点へは直線
   await tilesFor(a, b);
   const sa = snap(a), sb = snap(b);
   const path = sa && sb && shortest(sa, sb);
@@ -843,7 +851,7 @@ async function saveDraft(d) {
   const clean = trimSpurs(pts);
   const day = getDay(d.date), i = day.lines.findIndex(l => l.id === d.id);
   // 区間ごとに消せるよう、タップした点（taps）と区間（legs）も残す。draft：確定前
-  const line = {id: d.id, t: drawnAt(d), cut: !!d.cut, pts: clean, taps: d.pts.slice(), road: d.road.slice(), legs: d.legs.slice(), draft: !d.fixed};
+  const line = {id: d.id, t: drawnAt(d), cut: !!d.cut, pts: clean, taps: d.pts.slice(), road: d.road.slice(), st: (d.st || []).slice(), legs: d.legs.slice(), draft: !d.fixed};
   if (clean.length >= 2) { if (i >= 0) day.lines[i] = line; else day.lines.push(line); }
   else if (i >= 0) day.lines.splice(i, 1);
   else return;
@@ -857,7 +865,7 @@ async function finishDraft() {
 function resumeDraft() {
   if (rd || erasing) return;
   const l = getDay(curDate).lines.find(x => x.draft && x.taps);
-  if (l) rd = {id: l.id, t: drawnAt(l), cut: isCut(l), date: curDate, pts: l.taps.slice(), road: l.road.slice(), legs: l.legs.slice(), redo: []};
+  if (l) rd = {id: l.id, t: drawnAt(l), cut: isCut(l), date: curDate, pts: l.taps.slice(), road: l.road.slice(), st: (l.st || []).slice(), legs: l.legs.slice(), redo: []};
 }
 // 決定：最後の点の色付きの丸と白丸が消え、実線だけが残る
 // 決定したら日付ルート画面を閉じて記録画面へ（◀▶ で戻せるのはここまで）
@@ -956,7 +964,7 @@ function eraseAt(p) {
         if (b - a < 1) return;
         const legs = l.legs.slice(a, b), pts = [];
         for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); }
-        out.push({id: 'l' + Date.now() + out.length, t: drawnAt(l), cut: true, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), legs, draft: !!l.draft});
+        out.push({id: 'l' + Date.now() + out.length, t: drawnAt(l), cut: true, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), st: (l.st || []).slice(a, b + 1), legs, draft: !!l.draft});
       };
       mk(0, j); mk(j + 1, l.taps.length - 1);
       day.lines.splice(best.i, 1, ...out);
@@ -972,28 +980,65 @@ async function applySnap(date, snap) {
   day.lines = o.lines; day.segIds = o.segIds;
   await saveDay(day); render(); updUndo();
 }
-map.on('click', async e => {
+map.on('click', e => {
+  if (Date.now() < holdEnd) return;   // 長押しで点を置いた後、指を離した時の分
   if (pinMode) { placePin(e.latlng); return; }
   if (!painting || working) return;
   if (scope === 'all') { toast('引くときは「この日」にしてください'); return; }
   const p = [e.latlng.lat, e.latlng.lng];
   if (erasing) { eraseAt(p); return; }
+  addPoint(p, false);
+});
+// straight：長押しで置いた点。前の点から道をたどらず、直線で結ぶ（2026-12-22）
+async function addPoint(p, straight) {
+  if (working) return;
   if (map.getZoom() < 15) { toast('もう少し拡大してからタップしてください'); return; }
   busy(true);
   try {
     const r = await placePoint(p);
-    if (!rd) rd = {id: 'l' + Date.now(), date: curDate, pts: [], road: [], legs: [], redo: []};
-    rd.pts.push(r.pt); rd.road.push(r.road); rd.redo = [];
+    if (!rd) rd = {id: 'l' + Date.now(), date: curDate, pts: [], road: [], st: [], legs: [], redo: []};
+    rd.pts.push(r.pt); rd.road.push(r.road); rd.st[rd.pts.length - 1] = straight; rd.redo = [];
     if (rd.pts.length > 1) rd.legs.push(await legPath(rd.pts.length - 1));
   } finally { busy(false); drawDraft(); updUndo(); await saveDraft(rd); }
-});
+}
+// 長押し（0.4秒）＝直線。押している間に点が出る。白丸の上だけは、動かす操作と区別するため指を離した時に置く
+let holdEnd = 0;
+(() => {
+  const box = map.getContainer();
+  let timer = null, sx = 0, sy = 0, dot = false, ready = false, fired = false, fingers = 0;
+  const stop = () => { clearTimeout(timer); timer = null; ready = false; };
+  const put = target => {
+    let ll = null;
+    for (const m of marks.values()) if (m.getElement() && m.getElement().contains(target)) ll = m.getLatLng();   // 始点・マークの上なら、その場所に
+    if (!ll) { const b = box.getBoundingClientRect(); ll = map.containerPointToLatLng([sx - b.left, sy - b.top]); }
+    fired = true; holdEnd = Infinity;
+    addPoint([ll.lat, ll.lng], true);
+  };
+  box.addEventListener('pointerdown', e => {
+    fingers++; stop();
+    if (fingers > 1 || e.button || !painting || pinMode || erasing || scope === 'all' || working) return;
+    const t = e.target;
+    sx = e.clientX; sy = e.clientY; dot = !!t.closest('.leaflet-marker-draggable');
+    timer = setTimeout(() => { if (dot) ready = true; else put(t); }, 400);
+  });
+  window.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > (dot ? 3 : 8)) stop(); });
+  const up = e => {
+    fingers = e.pointerType === 'mouse' ? 0 : Math.max(0, fingers - 1);
+    if (ready && e.type === 'pointerup') put(null);
+    stop();
+    if (fired) { fired = false; holdEnd = Date.now() + 300; }
+  };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  box.addEventListener('contextmenu', e => e.preventDefault());
+})();
 // 上のバーの「ルート」、下の「閉じる」（線は引いた時点で保存済み。閉じるだけ）
 $('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取り消す（消しゴムの間は、消した区間を戻す）
   if (erasing) { const h = eraseHist.pop(); if (h) { eraseRedo.push(h); applySnap(h.date, h.before); } return; }
   if (!rd || !rd.pts.length) return;
   const d = rd;
   d.redo = d.redo || [];
-  d.redo.push({pt: d.pts.pop(), road: d.road.pop(), leg: d.pts.length ? d.legs.pop() : null});
+  const st = !!(d.st && d.st[d.pts.length - 1]); if (d.st) d.st.length = Math.min(d.st.length, d.pts.length - 1);
+  d.redo.push({st, pt: d.pts.pop(), road: d.road.pop(), leg: d.pts.length ? d.legs.pop() : null});
   drawDraft(); updUndo(); saveDraft(d);
 };
 // ルート画面のまま、その日のメモ・写真・マークを記録できる
@@ -1017,7 +1062,7 @@ $('bRedo').onclick = () => {   // ◀ で戻した点を1つずつ元に戻す�
   if (erasing) { const h = eraseRedo.pop(); if (h) { eraseHist.push(h); applySnap(h.date, h.after); } return; }
   if (!rd || !rd.redo || !rd.redo.length) return;
   const d = rd, it = d.redo.pop();
-  d.pts.push(it.pt); d.road.push(it.road); if (d.pts.length > 1) d.legs.push(it.leg);
+  d.pts.push(it.pt); d.road.push(it.road); (d.st = d.st || [])[d.pts.length - 1] = !!it.st; if (d.pts.length > 1) d.legs.push(it.leg);
   drawDraft(); updUndo(); saveDraft(d);
 };
 
@@ -1044,6 +1089,7 @@ const BASE_TYPES = [
   {id: 'temple', name: '寺', icon: 'temple', color: '#6741d9'},
   {id: 'bridge', name: '橋', icon: 'bridge', color: '#1098ad'},
   {id: 'office', name: '会社', icon: 'office', color: '#364fc7'},
+  {id: 'bank', name: '銀行', icon: 'yen', color: '#846300'},
   {id: 'school', name: '学校', icon: 'school', color: '#d9480f'},
   {id: 'factory', name: '工場', icon: 'factory', color: '#495057'}
 ];
@@ -1350,7 +1396,7 @@ function pinListHtml() {
   // 種類の一覧は［マーク］を押した時の選ぶ画面と同じ並び・見た目（件数は出さない）
   return `<div class="tgrid sortG" id="ltGrid">
       ${typeBtns('lt')}
-    </div><p class="sortN">長押しして動かすと並べ替え</p>`;
+    </div>`;
 }
 // 長押し（0.4秒）で持ち上げ、指で動かした所に入る。離すと決まる。すぐ動かした時はふつうのスクロール
 // 指で押さえているボタン自身は抜き差しせず、まわりのボタンの方を動かす（抜くと iPhone で指の動きが届かなくなるため）
