@@ -134,8 +134,16 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #sheet p{margin:0 0 12px;font-size:17px}
 #viewer{position:fixed;inset:0;background:#000;z-index:1990;display:none;flex-direction:column}
 #viewer.open{display:flex}
-#viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
-#viewer .row{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+/* 写真を横に並べ、スワイプで1枚ずつ移る。下に ×（閉じる）とゴミ箱（削除）（2026-12-22） */
+#vList{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#vList::-webkit-scrollbar{display:none}
+#vList img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
+#viewer .row{justify-content:space-between;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+#viewer .row button{flex:0 0 64px;padding:0;display:grid;place-items:center}
+#viewer #vMap{flex:0 0 96px;visibility:hidden}
+#viewer #vMap.on{visibility:visible}
+.phMk{width:34px;height:34px;border-radius:50%;background:var(--o);color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);display:grid;place-items:center}
+.phMk svg{width:20px;height:20px}
 #pMain .row button{padding:0 6px;font-size:15px}
 #pMain .row button.ar{flex:.6;font-size:16px}
 .here svg{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
@@ -258,7 +266,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 </nav>
 
 <div id="sheet"><div class="box" id="sheetBox"></div></div>
-<div id="viewer"><img id="vImg" alt=""><div class="row"><button class="light" id="vClose">閉じる</button><button class="warn" id="vDel">この写真を削除</button></div></div>
+<div id="viewer"><div id="vList"></div><div class="row"><button class="light" id="vClose" aria-label="閉じる"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="light" id="vMap">地図</button><button class="warn" id="vDel" aria-label="この写真を削除"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg></button></div></div>
 <div id="toast"></div>
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <input type="file" id="restoreIn" accept=".json,application/json" hidden>
@@ -266,7 +274,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.22f';
+const VER = '2026.12.22g';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1511,6 +1519,48 @@ function shrink(file) {
     im.onerror = rej; im.src = u;
   });
 }
+/* 写真を撮った場所（2026-12-22）
+   day.locs[i] が day.photos[i] の場所（[緯度, 経度]、分からなければ null）。前からある写真には無い */
+const locsOf = day => { const a = day.locs || (day.locs = []); while (a.length < day.photos.length) a.push(null); return a; };
+// 写真のファイルに付いている撮影場所と撮影日時を読む
+async function readExif(file) {
+  const out = {loc: null, time: null};
+  try {
+    const u8 = new Uint8Array(await file.arrayBuffer()), dv = new DataView(u8.buffer);
+    let t = -1;
+    for (let i = u8.indexOf(0x45); i >= 0 && i < u8.length - 14; i = u8.indexOf(0x45, i + 1)) {   // "Exif\0\0" の後ろが本体
+      if (dv.getUint32(i) !== 0x45786966 || dv.getUint16(i + 4) !== 0) continue;
+      const h = dv.getUint32(i + 6);
+      if (h === 0x49492a00 || h === 0x4d4d002a) { t = i + 6; break; }
+    }
+    if (t < 0) return out;
+    const le = u8[t] === 0x49, u16 = o => dv.getUint16(t + o, le), u32 = o => dv.getUint32(t + o, le);
+    const ifd = o => { const m = new Map(); for (let k = 0, n = u16(o); k < n; k++) { const e = o + 2 + k * 12; m.set(u16(e), e); } return m; };
+    const str = e => { const n = u32(e + 4), o = n > 4 ? u32(e + 8) : e + 8; return String.fromCharCode(...u8.subarray(t + o, t + o + n)).replace(/\0.*$/, ''); };
+    const deg = e => { const o = u32(e + 8), q = k => u32(o + k * 8) / u32(o + k * 8 + 4); return q(0) + q(1) / 60 + q(2) / 3600; };
+    const top = ifd(u32(4));
+    if (top.has(0x8769)) {
+      const x = ifd(u32(top.get(0x8769) + 8)), m = x.has(0x9003) && str(x.get(0x9003)).match(/^(\d+):(\d+):(\d+) (\d+):(\d+):(\d+)/);
+      if (m) out.time = +new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    }
+    if (top.has(0x8825)) {
+      const g = ifd(u32(top.get(0x8825) + 8));
+      if (g.has(2) && g.has(4)) {
+        const lat = deg(g.get(2)) * (g.has(1) && str(g.get(1)) === 'S' ? -1 : 1), lng = deg(g.get(4)) * (g.has(3) && str(g.get(3)) === 'W' ? -1 : 1);
+        if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng)) out.loc = [+lat.toFixed(6), +lng.toFixed(6)];
+      }
+    }
+  } catch (e) {}
+  return out;
+}
+// いま撮ったばかりの写真か（iPhone はその場で撮った写真から場所を外すので、現在地で補う。前に撮った写真には現在地を付けない）
+const justTaken = (f, ex) => ex.time ? Math.abs(Date.now() - ex.time) < 3 * 60000 : /^image\.jpe?g$/i.test(f.name) && Math.abs(Date.now() - f.lastModified) < 3 * 60000;
+const hereNow = () => new Promise(res => {
+  if (!('geolocation' in navigator)) return res(null);
+  navigator.geolocation.getCurrentPosition(p => res(p.coords.accuracy <= 100 ? [+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)] : null),
+    () => res(null), {enableHighAccuracy: true, timeout: 15000, maximumAge: 10000});
+});
+const photoLayer = L.layerGroup().addTo(map);
 $('photoIn').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (draft) {
@@ -1518,18 +1568,45 @@ $('photoIn').onchange = async e => {
     drawDraftPhotos(); return;
   }
   const day = getDay(dayView || curDate);   // ルート画面からはその日の記録へ
-  for (const f of files) { try { day.photos.push(await shrink(f)); } catch (err) { toast('読み込めない写真がありました'); } }
+  const fresh = [];   // いま撮った写真（場所は保存のあとで付ける）
+  for (const f of files) {
+    try {
+      const ex = await readExif(f), ph = await shrink(f);
+      locsOf(day); day.photos.push(ph); day.locs.push(ex.loc);
+      if (!ex.loc && justTaken(f, ex)) fresh.push(ph);
+    } catch (err) { toast('読み込めない写真がありました'); }
+  }
   if (dayView) day.memo = $('memo').value;
   await saveDay(day);
   if (dayView) { drawPhotos(); $('photos').scrollLeft = $('photos').scrollWidth; } else toast(`写真を${files.length}枚入れました`);
+  if (fresh.length) {
+    const ll = await hereNow(), d2 = days.get(day.date);
+    if (!ll || !d2) return;
+    for (const ph of fresh) { const i = d2.photos.indexOf(ph); if (i >= 0) locsOf(d2)[i] = ll; }
+    await saveDay(d2); if ($('viewer').classList.contains('open')) vBtn();
+  }
 };
-let vIdx = 0;
-function openViewer(i) { vIdx = i; $('vDel').style.display = ''; $('vImg').src = getDay(dayView).photos[i]; $('viewer').classList.add('open'); }
-$('vClose').onclick = () => $('viewer').classList.remove('open');
+const vNow = () => Math.round($('vList').scrollLeft / $('vList').clientWidth);   // いま見えている写真の番号
+const vBtn = () => $('vMap').classList.toggle('on', !!(getDay(dayView).locs || [])[vNow()]);   // 場所の分かる写真だけ［地図］を出す
+$('vList').onscroll = () => { if ($('viewer').classList.contains('open')) vBtn(); };
+$('vMap').onclick = () => {
+  const ll = (getDay(dayView).locs || [])[vNow()]; if (!ll) return;
+  closeViewer(); stopPlay(); photoLayer.clearLayers();
+  L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="phMk">${CAM}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]}), interactive: false, zIndexOffset: 2000}).addTo(photoLayer);
+  map.invalidateSize(); map.setView(ll, 17);
+};
+function openViewer(i) {
+  $('vList').innerHTML = getDay(dayView).photos.map(p => `<img src="${p}" alt="">`).join('');
+  $('viewer').classList.add('open');
+  $('vList').scrollLeft = i * $('vList').clientWidth; vBtn();
+}
+function closeViewer() { $('viewer').classList.remove('open'); $('vList').innerHTML = ''; }
+$('vClose').onclick = closeViewer;
 $('vDel').onclick = async () => {
   if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'warn')) return;
-  const day = getDay(dayView); day.photos.splice(vIdx, 1); await saveDay(day);
-  $('viewer').classList.remove('open'); drawPhotos();
+  const idx = vNow(), day = getDay(dayView);
+  locsOf(day).splice(idx, 1); day.photos.splice(idx, 1); photoLayer.clearLayers(); await saveDay(day);
+  closeViewer(); drawPhotos();
 };
 let writeDate = null;   // 記録タブで最後に開いた日（起動のたびに今日から）
 // 上のバー：地図画面は［マーク］、記録画面は［ルート］［マーク］。記録画面のマークは画面はそのまま、上の地図に置く（日付に関係なく地図画面にも出る）
@@ -1667,7 +1744,7 @@ function tabs() {
   $('tGuide').classList.toggle('on', view === 'guide');
 }
 function show(v) {
-  flushMemo(); stopPlay();
+  flushMemo(); stopPlay(); photoLayer.clearLayers();
   view = v;
   if (v !== 'map') setPinMode(false);
   if (allView) { allView = false; $('allBack').classList.remove('on'); $('banner').classList.remove('on'); }
