@@ -172,6 +172,10 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .tgrid .e.h{border-radius:8px;background:var(--g)}
 .tgrid .e.n{background:none;border:2px dashed var(--sub);color:var(--sub);font-size:20px}
 .tgrid button.on{outline:3px solid var(--o);outline-offset:-3px}
+/* 種類の並べ替え：長押しで持ち上げ、指で動かす（2026-12-22） */
+.sortG button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sortG button.lift{position:relative;z-index:5;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35);outline:3px solid var(--o);outline-offset:-3px}
+.sortN{font-size:13px;color:var(--sub);text-align:center;margin:-2px 0 10px}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px 9px;padding:5px;margin:0 -5px 3px}
 .pick button{width:40px;height:40px;min-height:0;padding:0;font-size:20px;background:#eef1ee;border-radius:10px}
 /* 選んだもの：白いすき間＋濃い輪（どの色の上でも見分けられる）（2026-12-22） */
@@ -280,7 +284,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.22m';
+const VER = '2026.12.22n';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1016,7 +1020,7 @@ const BASE_TYPES = [
   {id: 'super', name: 'スーパー', icon: 'cart', color: '#5c940d'},
   {id: 'shop', name: 'お店', icon: 'shop', color: '#f59f00'},
   {id: 'drug', name: 'ドラッグストア', icon: 'pill', color: '#9c36b5'},
-  {id: 'hosp', name: '病院', icon: 'cross', color: '#e03131'},
+  {id: 'hosp', name: '病院', icon: 'syringe', color: '#e03131'},
   {id: 'seitai', name: '整体', icon: 'massage', color: '#0ca678'},
   {id: 'beauty', name: '美容院', icon: 'scissors', color: '#e64980'},
   {id: 'gs', name: 'GS', icon: 'fuel', color: '#1971c2'},
@@ -1033,6 +1037,19 @@ const BASE_TYPES = [
 const OTHER = {id: 'other', name: 'その他', icon: 'pin', color: '#868e96'};
 const ctypes = new Map();   // 自分で作った種類 id → {id, name, icon, color}（古いものは emoji）
 const allTypes = () => [...BASE_TYPES, ...ctypes.values(), OTHER];
+// 種類の並び順（自宅も含む）。実績の［マーク］で長押しして並べ替えたもの。地図でマークを選ぶ画面も同じ並び（2026-12-22）
+// 並べ替えた後に増えた種類は、最後（「その他」が最後ならその前）に入る
+let typeOrder = [];
+try { const a = JSON.parse(localStorage.getItem('wandery_typeorder') || '[]'); if (Array.isArray(a)) typeOrder = a; } catch (e) {}
+function saveOrder(a) { typeOrder = a; try { localStorage.setItem('wandery_typeorder', JSON.stringify(a)); } catch (e) {} }
+function orderIds() {
+  const all = ['home', ...allTypes().map(t => t.id)], a = typeOrder.filter((k, i) => all.includes(k) && typeOrder.indexOf(k) === i);
+  const add = all.filter(k => !a.includes(k));
+  if (a.length && a[a.length - 1] === 'other') a.splice(a.length - 1, 0, ...add); else a.push(...add);
+  return a;
+}
+// attr：ボタンに付ける名前（data-t／data-lt）
+const typeBtns = attr => { const m = new Map(allTypes().map(t => [t.id, t])); return orderIds().map(k => k === 'home' ? `<button data-${attr}="home">${homeBadge(32)}自宅</button>` : tBtn(m.get(k)).replace('data-t=', `data-${attr}=`)).join(''); };
 const typeOf = p => ctypes.get(p.type) || BASE_TYPES.find(t => t.id === p.type) || OTHER;
 /* シンプルな線のアイコン（白い線、24×24） */
 const ICONS = {
@@ -1042,6 +1059,7 @@ const ICONS = {
   cart: '<path d="M3 4h2.2l2.4 11h10.6l2-8H6.3"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',
   cross: '<path d="M12 5v14M5 12h14" stroke-width="3.2"/>',
+  syringe: '<path d="m17.5 2.5 4 4"/><path d="m19.5 4.5-3 3"/><path d="m13 5 6 6-9 9H4v-6z"/><path d="m4 20-1.8 1.8"/><path d="m9.5 8.5 2.5 2.5M6.8 11.2l2.5 2.5"/>',   // 病院（2026-12-22）
   fuel: '<path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20"/><path d="M3.5 20h12"/><path d="M7.5 8h4"/><path d="M14 10h1.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 0 3 0V8l-2.5-2.5"/>',
   food: '<path d="M7 3v18"/><path d="M4 3v5a3 3 0 0 0 6 0V3"/><path d="M17 21V3c-2 1-3 3.5-3 6.5 0 2 1 3 3 3"/>',
   glass: '<path d="M5 4h14l-7 8z"/><path d="M12 12v8M8 20h8"/>',
@@ -1168,15 +1186,13 @@ async function savePin(p) { pins.set(p.id, p); await DB.put('pins', p); drawPins
 function chooseType() {
   $('sheetBox').innerHTML = `<p>マークを選んでください</p>
     <div class="tgrid">
-      <button id="kHome">${homeBadge(32)}自宅</button>
-      ${allTypes().map(t => tBtn(t)).join('')}
+      ${typeBtns('t')}
     </div>
     <button class="item" id="kNew"><div class="d" style="color:var(--sub)">＋ カスタムマークを作る</div></button>
     <div class="row"><button class="light" id="kNo">やめる</button></div>`;
   $('sheet').classList.add('open');
   const pick = id => { closeSheet(); pinType = id; setPinMode(true); };
   $('kNo').onclick = closeSheet;
-  $('kHome').onclick = () => pick('home');
   $('sheetBox').querySelectorAll('[data-t]').forEach(b => b.onclick = () => pick(b.dataset.t));
   $('kNew').onclick = () => editType(null, t => pick(t.id), chooseType);
 }
@@ -1319,10 +1335,60 @@ function pinListHtml() {
     return `<div class="ltHead"><div class="sub2">${esc(nm)}</div><button class="light" id="ltBack" aria-label="種類の一覧へ戻る"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/></svg></button></div>` + (sel.length ? sel.map(pinItem).join('') : '<p class="empty" style="margin-top:20px">登録がありません</p>');
   }
   // 種類の一覧は［マーク］を押した時の選ぶ画面と同じ並び・見た目（件数は出さない）
-  return `<div class="tgrid">
-      <button data-lt="home">${homeBadge(32)}自宅</button>
-      ${allTypes().map(t => tBtn(t).replace('data-t=', 'data-lt=')).join('')}
-    </div>`;
+  return `<div class="tgrid sortG" id="ltGrid">
+      ${typeBtns('lt')}
+    </div><p class="sortN">長押しして動かすと並べ替え</p>`;
+}
+// 長押し（0.4秒）で持ち上げ、指で動かした所に入る。離すと決まる。すぐ動かした時はふつうのスクロール
+// 指で押さえているボタン自身は抜き差しせず、まわりのボタンの方を動かす（抜くと iPhone で指の動きが届かなくなるため）
+function sortable(g) {
+  const sc = $('pStats');
+  let el = null, on = false, timer = null, raf = null, sx = 0, sy = 0, x = 0, y = 0, dx = 0, dy = 0, moved = false;
+  const place = () => {   // 持ち上げたボタンを指の位置に
+    const b = g.getBoundingClientRect();
+    el.style.transform = `translate(${x - dx - (b.left + el.offsetLeft - g.offsetLeft)}px,${y - dy - (b.top + el.offsetTop - g.offsetTop)}px) scale(1.06)`;
+  };
+  const step = () => {
+    if (!on) return;
+    const s = sc.getBoundingClientRect();   // 画面の端では自動でスクロール
+    if (y < s.top + 40) sc.scrollTop -= 6; else if (y > s.bottom - 40) sc.scrollTop += 6;
+    const b = g.getBoundingClientRect(), kids = [...g.children], from = kids.indexOf(el);
+    const to = kids.findIndex(k => { const l = b.left + k.offsetLeft - g.offsetLeft, t = b.top + k.offsetTop - g.offsetTop; return x >= l && x < l + k.offsetWidth && y >= t && y < t + k.offsetHeight; });
+    if (to >= 0 && to !== from) {
+      moved = true;
+      if (to > from) kids.slice(from + 1, to + 1).forEach(k => g.insertBefore(k, el));
+      else { const after = el.nextSibling; kids.slice(to, from).forEach(k => g.insertBefore(k, after)); }
+    }
+    place(); raf = requestAnimationFrame(step);
+  };
+  const end = () => {
+    clearTimeout(timer); timer = null;
+    if (on) {
+      on = false; cancelAnimationFrame(raf); el.style.transform = ''; el.classList.remove('lift');
+      if (moved) saveOrder([...g.querySelectorAll('[data-lt]')].map(k => k.dataset.lt));
+      g.dataset.drag = '1'; setTimeout(() => { delete g.dataset.drag; }, 80);   // 離した時に、その種類が開かないように
+    }
+    el = null;
+  };
+  g.addEventListener('pointerdown', e => {
+    if (el || e.button) return;
+    el = e.target.closest('[data-lt]'); if (!el) return;
+    sx = x = e.clientX; sy = y = e.clientY; moved = false;
+    timer = setTimeout(() => {
+      const r = el.getBoundingClientRect(); dx = sx - r.left; dy = sy - r.top;
+      on = true; el.classList.add('lift'); try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      step();
+    }, 400);
+  });
+  g.addEventListener('pointermove', e => {
+    if (!el) return;
+    x = e.clientX; y = e.clientY;
+    if (!on && Math.hypot(x - sx, y - sy) > 8) end();
+  });
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  g.addEventListener('touchmove', e => { if (on) e.preventDefault(); }, {passive: false});
+  g.addEventListener('contextmenu', e => e.preventDefault());
+  g.addEventListener('click', e => { if (g.dataset.drag) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
 /* ========== 現在地（ボタンを押したときだけ） ========== */
@@ -1603,13 +1669,14 @@ function renderList() {
   const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsAll">全ルート</button></div>`;
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
-    // カスタムマークの一覧・作るボタン（見出しはなし・2026-12-22）は、種類ボタンが並ぶ最初の画面だけ（種類を選んだ後の一覧には出さない）（2026-12-21）
+    // カスタムマークの一覧・作るボタン（見出しはなし・2026-12-22）は、種類ボタンが並ぶ最初の画面だけ（種類を選んだ後の一覧には出さない）（2026-12-21）。作ったものは［＋ カスタムマークを作る］の下に並べる（2026-12-22）
     $('pList').innerHTML = segBar + pinListHtml() + (listType ? '' :
-      (cts.length ? cts.map(t => `<button class="item" data-ct="${t.id}"><div style="display:flex;align-items:center"><span class="ie">${badge(t, 30)}</span><div class="d">${esc(t.name)}</div></div></button>`).join('') : '') +
-      `<button class="item" id="ctNew"><div class="d" style="color:var(--sub)">＋ カスタムマークを作る</div></button>`);
+      `<button class="item" id="ctNew"><div class="d" style="color:var(--sub)">＋ カスタムマークを作る</div></button>` +
+      (cts.length ? cts.map(t => `<button class="item" data-ct="${t.id}"><div style="display:flex;align-items:center"><span class="ie">${badge(t, 30)}</span><div class="d">${esc(t.name)}</div></div></button>`).join('') : ''));
     $('pList').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => editType(ctypes.get(b.dataset.ct), () => { closeSheet(); renderList(); }));
     if ($('ctNew')) $('ctNew').onclick = () => editType(null, () => { closeSheet(); renderList(); });
     $('pList').querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { listType = b.dataset.lt; renderList(); });
+    if ($('ltGrid')) sortable($('ltGrid'));
     if ($('ltBack')) $('ltBack').onclick = () => { listType = null; renderList(); };
     $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
       const p = pins.get(b.dataset.p); listFrom = false; show('map');
@@ -1660,7 +1727,7 @@ $('dayBack').onclick = () => {
   const d = curDate; setPainting(false); openDay(d);
 };
 function backup() {
-  const data = {app: 'wandery', v: 3, segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()]};
+  const data = {app: 'wandery', v: 3, segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()], order: typeOrder};
   const blob = new Blob([JSON.stringify(data)], {type: 'application/json'}), fname = 'wandery-backup.json';   // 日付なしの決まった名前（2026-12-21）。同じ場所に保存すれば上書きで済む
   // スマホは共有の画面（「ファイルに保存」など）を1回で出す。できないとき（PCなど）はダウンロード
   // タイトルを渡すと iOS の「ファイルに保存」で余分なテキストができるため、ファイルだけを渡す（Pick Pon と同じ）
@@ -1690,6 +1757,7 @@ $('restoreIn').onchange = async e => {
     for (const d of data.days) { days.set(d.date, d); await DB.put('days', d); }
     for (const p of data.pins || []) { pins.set(p.id, p); await DB.put('pins', p); }
     for (const t of data.types || []) { ctypes.set(t.id, t); await DB.put('types', t); }
+    saveOrder(Array.isArray(data.order) ? data.order : []);   // マークの種類の並び順（前のバックアップには無い）
     drawPins();
     toast('復元しました'); renderStats(); updateNums();
   } catch (err) { toast('このファイルは読み込めません'); }
