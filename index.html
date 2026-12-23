@@ -48,7 +48,9 @@ header{gap:6px}
 .rpt.last{background:var(--o)}
 /* 描いている間の線は、オレンジのままゆっくり明滅（2秒）。丸は動かさない。決定すると止まる（2026-12-23） */
 @keyframes draftBlink{0%,100%{opacity:1}50%{opacity:.4}}
-.leaflet-draft-pane{z-index:410;pointer-events:none;animation:draftBlink 2s ease-in-out infinite}
+.leaflet-draft-pane{z-index:410;pointer-events:none}
+/* 端末の「視差効果を減らす」がオンでも明滅させる（位置は動かず、濃さがゆっくり変わるだけ。描いている途中の目印なので止めない） */
+.leaflet-draft-pane svg{animation:draftBlink 2s ease-in-out infinite!important}
 #pMain .seg{margin:0 0 8px}
 #pMain .seg button{min-height:34px;font-size:14px}
 #pMain .row button{font-size:13px;padding:0 2px;white-space:nowrap}
@@ -212,6 +214,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .tiny .pinP{font-size:0}
 .tiny .pinH svg{display:none}
 .nopin .pinH,.nopin .pinP,.nopin .pinS{opacity:0;pointer-events:none}
+.sel .pinH,.sel .pinP{outline:3px solid var(--o);outline-offset:2px}
 .moving .pinH,.moving .pinP,.moving .pinS{outline:3px solid var(--o);outline-offset:2px}
 #sheet input[type=text]{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 #sheet textarea{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:70px;resize:vertical}
@@ -274,7 +277,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <h2 class="gH">ガイド</h2>
   <div class="gBody" id="gBody"><h3 class="gT">長押しでできること</h3>
     <dl class="gL"><dt>ルートを描く時</dt><dd>前の点から直線で結ぶ<br>（タップは道に沿って結ぶ）</dd>
-    <dt>実績のマーク</dt><dd>動かして並べ替え</dd></dl></div>
+    <dt>履歴のマーク</dt><dd>動かして並べ替え</dd></dl></div>
   <div class="row" style="margin-top:14px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
   <div class="gFoot"><a class="brandLogo" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="blRow"><span class="blT">T</span><span class="blS">-SEARCH</span></span></a><div class="ver" id="gVer"></div></div>
 </div>
@@ -282,7 +285,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <nav>
   <button id="tMap" class="on">地図</button>
   <button id="tList">記録</button>
-  <button id="tStats">実績</button>
+  <button id="tStats">履歴</button>
   <button id="tGuide">ガイド</button>
 </nav>
 
@@ -295,7 +298,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.23b';
+const VER = '2026.12.23c';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -586,7 +589,7 @@ const renderer = L.canvas({padding: .5});
 const paintLayer = L.layerGroup().addTo(map);
 const weight = () => { const z = map.getZoom(); return z >= 18 ? 9 : z >= 17 ? 7 : z >= 16 ? 6 : z >= 15 ? 5 : z >= 13 ? 4 : 3; };
 // 地図に出すルート：ふだんは出さない（マークだけ）。ルート中は「この日」か「全期間」、記録の1日を開いたときはその日
-let scope = 'day', allView = false;   // allView：実績の「全期間のルートを地図で見る」
+let scope = 'day', allView = false;   // allView：履歴の「全期間のルートを地図で見る」
 function visibleDays() {
   if (view === 'day' && dayView) return [getDay(dayView)];
   if (allView) return [...days.values()];
@@ -1130,7 +1133,7 @@ const BASE_TYPES = [
 const OTHER = {id: 'other', name: 'その他', icon: 'pin', color: '#868e96'};
 const ctypes = new Map();   // 自分で作った種類 id → {id, name, icon, color}（古いものは emoji）
 const allTypes = () => [...BASE_TYPES, ...ctypes.values(), OTHER];
-// 種類の並び順（自宅も含む）。実績の［マーク］で長押しして並べ替えたもの。地図でマークを選ぶ画面も同じ並び（2026-12-22）
+// 種類の並び順（自宅も含む）。履歴の［マーク］で長押しして並べ替えたもの。地図でマークを選ぶ画面も同じ並び（2026-12-22）
 // 並べ替えた後に増えた種類は、最後（「その他」が最後ならその前）に入る
 let typeOrder = [];
 try { const a = JSON.parse(localStorage.getItem('wandery_typeorder') || '[]'); if (Array.isArray(a)) typeOrder = a; } catch (e) {}
@@ -1237,6 +1240,7 @@ function drawPins() {
     s.on('click', () => { if (moving) return; if (painting || pinMode) map.fire('click', {latlng: s.getLatLng()}); else { hideHere(); openStart(); } });
     marks.set('start', s);
   }
+  markSel();
 }
 // 始点をタップ：動かすときは印と同じ「移動」→ 指で動かして「完了」
 function openStart() {
@@ -1411,7 +1415,7 @@ $('done').onclick = async () => {
   else if (m && p) { m.dragging.disable(); const ll = m.getLatLng(); p.lat = ll.lat; p.lng = ll.lng; await savePin(p); toast('動かしました'); }
   $('done').classList.remove('on'); $('banner').classList.remove('on');
 };
-// 実績のマーク：まず種類の一覧（選ぶ画面と同じ）→ 種類をタップするとその種類のマークが並ぶ（2026-12-21）
+// 履歴のマーク：まず種類の一覧（選ぶ画面と同じ）→ 種類をタップするとその種類のマークが並ぶ（2026-12-21）
 const pinKey = p => p.kind === 'home' ? 'home' : typeOf(p).id;
 function pinItem(p) {
   return `
@@ -1517,7 +1521,7 @@ function setDate(d) {
 function updateNums() {
   // 距離の表示はやめた（2026-12-20）。塗った道の長さのデータは残してある
 }
-// ルート画面の日付は選べない（2026-12-21）。日付を選ぶのは記録画面のトップと、実績のカレンダーから
+// ルート画面の日付は選べない（2026-12-21）。日付を選ぶのは記録画面のトップと、履歴のカレンダーから
 // ルート画面の日付をタップすると、描画中のまま記録画面へ（メモ・写真を確かめる）。続けて描くなら上の［ルート］
 $('dateBtn').onclick = () => { if (!painting || allView) return; const d = curDate; setPainting(false); openDay(d); };
 
@@ -1722,15 +1726,17 @@ $('vMap').onclick = () => {
   const ll = (getDay(dayView).locs || [])[vNow()]; if (!ll) return;
   const i = vNow(); closeViewer(); showPhotoMap(i);
 };
+// 写真の場所は、記録のパネルをしまって地図だけの画面で見せる（マークの一覧から地図を開いた時と同じ感覚）（2026-12-23）
 // 写真の場所を出している間は、左上に ×（記録画面に戻る）、上に ‹ ›（その日の、場所の分かる前・次の写真へ）（2026-12-23）
 let phIdx = null;   // いま場所を出している写真の番号
 const nearPhoto = n => { const a = getDay(dayView).locs || []; for (let i = phIdx + n; i >= 0 && i < getDay(dayView).photos.length; i += n) if (a[i]) return i; return null; };
 function clearPhotoMap() { photoLayer.clearLayers(); phIdx = null; }
+function photoMapUI() { $('pDay').classList.toggle('hide', view !== 'day' || phIdx !== null); hdr(); tabs(); navBtns(); map.invalidateSize(); }
 function showPhotoMap(i) {
   stopPlay(); photoLayer.clearLayers(); phIdx = i;
   const ll = getDay(dayView).locs[i];
   L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="phMk">${CAM}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]}), interactive: false, zIndexOffset: 2000}).addTo(photoLayer);
-  tabs(); navBtns(); map.invalidateSize(); map.setView(ll, 17);
+  photoMapUI(); map.setView(ll, 17);
 }
 function openViewer(i) {
   $('vList').innerHTML = getDay(dayView).photos.map(p => `<img src="${p}" alt="">`).join('');
@@ -1743,14 +1749,14 @@ $('vDel').onclick = async () => {
   if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'warn')) return;
   const idx = vNow(), day = getDay(dayView);
   locsOf(day).splice(idx, 1); day.photos.splice(idx, 1); const was = phIdx !== null; clearPhotoMap(); await saveDay(day);
-  closeViewer(); drawPhotos(); if (was) { tabs(); navBtns(); fitDay(day); }
+  closeViewer(); drawPhotos(); if (was) { photoMapUI(); fitDay(day); }
 };
 let writeDate = null;   // 記録タブで最後に開いた日（起動のたびに今日から）
 // 上のバー：地図画面は［マーク］、記録画面は［ルート］［マーク］。記録画面のマークは画面はそのまま、上の地図に置く（日付に関係なく地図画面にも出る）
 // 上のバー：地図＝［マーク］、記録画面とルートを描いている間＝［ルート］［メモ］［写真］
 // マークは地図タブだけで置く（2026-12-21）。ルートを描いている途中でも、地図タブへ移って置き、記録タブで続きに戻る
 function hdr() {
-  const rec = !allView && (view === 'day' || (view === 'map' && painting));
+  const rec = !allView && phIdx === null && (view === 'day' || (view === 'map' && painting));
   $('hMark').classList.toggle('hide', !(view === 'map' && !painting && !allView));
   if (rec && pinMode) setPinMode(false);
   ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
@@ -1790,8 +1796,9 @@ $('dDel').onclick = async () => {
 };
 
 /* ========== 記録の一覧 ========== */
-// 実績のマークの一覧から地図を開いた時だけ、左上に ×（元の一覧へ戻る）（2026-12-23）
-let pinBack = null;   // {type: 見ていた種類, top: 一覧の位置}
+// 履歴のマークの一覧から地図を開いた時だけ、左上に ×（元の一覧へ戻る）（2026-12-23）
+let pinBack = null;   // {id: 選んだマーク, type: 見ていた種類, top: 一覧の位置}
+const markSel = () => { for (const [k, m] of marks) m.getElement()?.classList.toggle('sel', !!pinBack && pinBack.id === k); };   // 選んだマークだけオレンジの枠
 let listFrom = false, listKind = 'days', listType = null, calMonth = today().slice(0, 7);
 function renderList() {
   const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsAll">全ルート</button></div>`;
@@ -1807,9 +1814,9 @@ function renderList() {
     if ($('ltGrid')) sortable($('ltGrid'));
     if ($('ltBack')) $('ltBack').onclick = () => { listType = null; renderList(); };
     $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-      const p = pins.get(b.dataset.p), back = {type: listType, top: $('pStats').scrollTop}; listFrom = false; show('map');
+      const p = pins.get(b.dataset.p), back = {id: p.id, type: listType, top: $('pStats').scrollTop}; listFrom = false; show('map');
       pinBack = back; tabs();
-      setTimeout(() => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17)); openPin(p.id); }, 0);
+      setTimeout(() => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17)); }, 0);   // 詳細は開かず、場所だけ見せる。詳細はマークをタップ（2026-12-23）
     });
     wireSeg(); return;
   }
@@ -1831,10 +1838,10 @@ function renderList() {
 function wireSeg() {
   $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
   $('lsPins').onclick = () => { listKind = 'pins'; listType = null; renderList(); };
-  $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（左上の × で実績のカレンダーに戻る）
+  $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（左上の × で履歴のカレンダーに戻る）
 }
 
-/* ========== 実績 ========== */
+/* ========== 履歴 ========== */
 function renderStats() {
   // 歩いた日・ルート本数の表示はやめた。全期間のルートはカレンダー・マークの隣の［全ルート］へ（2026-12-21）
   // バックアップ・復元はガイドへ移した（2026-12-21）
@@ -1849,9 +1856,9 @@ function showAll() {
   const pts = [...days.values()].flatMap(d => d.segIds.flatMap(id => segs.get(id)?.pts || []).concat((d.lines || []).flatMap(l => l.pts)));
   setTimeout(() => { if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); else toast('まだルートがありません'); }, 0);
 }
-// 左上の ×：ルート画面では記録画面へ（描きかけは残る）、実績から開いた記録画面と全ルートではカレンダーへ（2026-12-22）
+// 左上の ×：ルート画面では記録画面へ（描きかけは残る）、履歴から開いた記録画面と全ルートではカレンダーへ（2026-12-22）
 $('dayBack').onclick = () => {
-  if (phIdx !== null) { clearPhotoMap(); tabs(); navBtns(); fitDay(getDay(dayView)); return; }   // 写真の場所 → 記録画面
+  if (phIdx !== null) { clearPhotoMap(); photoMapUI(); fitDay(getDay(dayView)); return; }   // 写真の場所 → 記録画面
   if (pinBack) {
     const b = pinBack; if (moving) $('done').click();
     show('stats'); listKind = 'pins'; listType = b.type; renderStats(); $('pStats').scrollTop = b.top; return;
@@ -1899,8 +1906,9 @@ $('restoreIn').onchange = async e => {
 
 /* ========== 画面の切り替え ========== */
 let view = 'map';
-// 下のタブの色：日付画面・日付ルート画面は、記録タブから来たら「記録」、実績のカレンダーから来たら「実績」
+// 下のタブの色：日付画面・日付ルート画面は、記録タブから来たら「記録」、履歴のカレンダーから来たら「履歴」
 function tabs() {
+  markSel();
   const dayCtx = view === 'day' || (view === 'map' && painting);
   $('dayBack').classList.toggle('on', allView || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
   $('dayNav').classList.toggle('on', view === 'day' && (listFrom || phIdx !== null));
@@ -1924,12 +1932,12 @@ function show(v) {
   if (v !== 'day') dayView = null;
   render();
   if (v === 'map') { updateNums(); setTimeout(() => map.invalidateSize(), 0); }
-  if (v === 'stats') { listKind = 'days'; listType = null; renderStats(); }   // 実績はどこから開いてもカレンダー（2026-12-21）
+  if (v === 'stats') { listKind = 'days'; listType = null; renderStats(); }   // 履歴はどこから開いてもカレンダー（2026-12-21）
   if (v !== 'map') setPainting(false);
 }
 $('tMap').onclick = () => { listFrom = false; setPainting(false); show('map'); };
 // 記録タブはいつも今日（2026-12-21）。今日に描きかけがあれば、今日のルート画面（記録画面で［ルート］を押した状態）で開く
-// 過去の日は実績のカレンダーから。過去の日に描きかけが残っていてもかまわない
+// 過去の日は履歴のカレンダーから。過去の日に描きかけが残っていてもかまわない
 $('tList').onclick = () => {
   listFrom = false;
   const t = today();
