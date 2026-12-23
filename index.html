@@ -292,7 +292,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.22p';
+const VER = '2026.12.23';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -590,18 +590,26 @@ function visibleDays() {
   if (painting) return scope === 'all' ? [...days.values()] : [getDay(curDate)];
   return [];
 }
-const LINE = w => ({color: '#ff6b00', weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false});
+// 線の色：描いている間（［修正・続き］で戻した線も）は紫、決定したらオレンジ（2026-12-23）。全ルートはオレンジ一色。青は再生の線と始点に使っているので避けた
+const COLS = ['#ff6b00', '#8e3bd6'];
+const colOf = l => COLS[l.draft ? 1 : 0];
+// 番号（no、0から）：その日の何本目の散歩か。前の版の線には無いので、1本目とみなす
+const noOf = l => l.no || 0;
+// 番号ごとに分けて、それぞれをつながる順に並べる → [[線のまとまり, …], …]
+const walks = ls => [...new Set(ls.map(noOf))].sort((a, b) => a - b).map(n => chainOrder(ls.filter(l => noOf(l) === n)));
+const LINE = (w, col = COLS[0]) => ({color: col, weight: w, opacity: .85, lineCap: 'round', lineJoin: 'round', renderer, interactive: false});
 let shownPaths = [];   // いま地図に出しているその日の線（なぞり再生で使う）
 function render() {
   paintLayer.clearLayers(); shownPaths = [];
   const w = weight(), ids = new Set();
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
-    const ls = chainOrder((d.lines || []).filter(l => !(rd && l.id === rd.id))).flat();   // 歩いた順（なぞり再生もこの順）
-    drawPaths(ls.map(routePts), paintLayer, rd && rd.date === d.date ? [draftPts(rd)] : []);
+    const ls = walks((d.lines || []).filter(l => !(rd && l.id === rd.id))).flat(2);   // 歩いた順（なぞり再生もこの順）
+    drawPaths(ls.map(routePts), paintLayer, rd && rd.date === d.date ? [draftPts(rd)] : [], ls.map(colOf));
+    const cont = rd && rd.date === d.date ? null : nextDraft(d.date);   // 続きになる線だけ、最後の点に色を付ける
     for (const l of ls) {
       // 決定していない線は、描いている時と同じ白丸（最後の点は色付き）のまま見せる
-      if (l.draft && l.taps && !(painting && erasing)) l.taps.forEach((t, i) => L.marker(t, {interactive: false, zIndexOffset: 2900, icon: L.divIcon({className: '', html: `<div class="rpt${i === l.taps.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(paintLayer));
+      if (l.draft && l.taps && !(painting && erasing)) l.taps.forEach((t, i) => L.marker(t, {interactive: false, zIndexOffset: 2900, icon: L.divIcon({className: '', html: `<div class="rpt${l === cont && i === l.taps.length - 1 ? ' last' : ''}" style="--o:${colOf(l)}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(paintLayer));
     }   // 引いている最中の線は drawDraft が描く
   }
   for (const id of ids) { const sg = segs.get(id); if (sg) L.polyline(sg.pts, LINE(w)).addTo(paintLayer); }
@@ -648,6 +656,7 @@ function setPainting(on) {
   updUndo(); render();
 }
 const updUndo = () => {
+  const ed = getDay(curDate); $('bErase').disabled = !erasing && !rd && !ed.segIds.length && !ed.lines.some(canErase);
   if (erasing) { $('bUndo').disabled = !eraseHist.length; $('bRedo').disabled = !eraseRedo.length; $('bFix').disabled = false; $('bDelDraft').disabled = true; return; }
   $('bUndo').disabled = !(rd && rd.pts.length); $('bRedo').disabled = !(rd && rd.redo && rd.redo.length); $('bFix').disabled = false;
   $('bDelDraft').disabled = erasing || !(rd && rd.pts.length);
@@ -796,13 +805,13 @@ function offsetPath(pts, m, o) {
 }
 // 線を描く。その日の画面では往復した所を2本に分ける。全期間は1本のまま
 // 向きは矢印をやめ、記録画面の［▶］でなぞって見せる（2026-12-21）
-function drawPaths(paths, layer, ctx = []) {
-  const w = weight();
-  paths = paths.filter(p => p && p.length >= 2);
+function drawPaths(paths, layer, ctx = [], cols = []) {   // cols：それぞれの線の色
+  const w = weight(), ok = p => p && p.length >= 2;
+  cols = cols.filter((_, k) => ok(paths[k])); paths = paths.filter(ok);
   if (!paths.length) return;
   if (allView || (painting && scope === 'all')) { paths.forEach(p => L.polyline(p, LINE(w)).addTo(layer)); return; }
   const res = oppositeMarks(paths.concat(ctx.filter(p => p && p.length >= 2)));
-  paths.forEach((p, k) => { const off = offsetPath(res[k].pts, res[k].m, w * .65); L.polyline(off, LINE(w)).addTo(layer); if (layer === paintLayer) shownPaths.push(off); });
+  paths.forEach((p, k) => { const off = offsetPath(res[k].pts, res[k].m, w * .65); L.polyline(off, LINE(w, cols[k])).addTo(layer); if (layer === paintLayer) shownPaths.push(off); });
 }
 async function legPath(i) {   // 点 i-1 から点 i までの線
   const a = rd.pts[i - 1], b = rd.pts[i];
@@ -821,16 +830,16 @@ async function placePoint(p) {   // 道路の近くなら道路の上に置く
 function drawDraft() {
   draftLayer.clearLayers();
   if (painting && erasing) {   // 線を消す：その日の線の点（タップした所）を白丸で見せる。区間＝白丸と白丸のあいだ
-    for (const l of getDay(curDate).lines) for (const t of l.taps || [])
-      L.marker(t, {interactive: false, zIndexOffset: 3000, icon: L.divIcon({className: '', html: '<div class="rpt"></div>', iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
+    for (const l of getDay(curDate).lines.filter(canErase)) for (const t of l.taps || [])
+      L.marker(t, {interactive: false, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt" style="--o:${colOf(l)}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
     return;
   }
   if (!rd) return;
   const w = weight();
   // 引いている間も実線。点は白丸、最後の点だけ色付き。同じ日のほかの線との往復も2本に分ける
-  drawPaths([draftPts(rd)], draftLayer, getDay(rd.date).lines.filter(l => l.id !== rd.id).map(routePts));
+  drawPaths([draftPts(rd)], draftLayer, getDay(rd.date).lines.filter(l => l.id !== rd.id).map(routePts), [COLS[1]]);
   rd.pts.forEach((p, i) => {
-    const m = L.marker(p, {draggable: true, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt${i === rd.pts.length - 1 ? ' last' : ''}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
+    const m = L.marker(p, {draggable: true, zIndexOffset: 3000, icon: L.divIcon({className: '', html: `<div class="rpt${i === rd.pts.length - 1 ? ' last' : ''}" style="--o:${COLS[1]}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(draftLayer);
     m.on('dragend', async () => {   // 点を動かしたら、前後の線を引き直す
       const ll = m.getLatLng(), r = await placePoint([ll.lat, ll.lng]);
       rd.pts[i] = r.pt; rd.road[i] = r.road; rd.redo = [];
@@ -851,7 +860,7 @@ async function saveDraft(d) {
   const clean = trimSpurs(pts);
   const day = getDay(d.date), i = day.lines.findIndex(l => l.id === d.id);
   // 区間ごとに消せるよう、タップした点（taps）と区間（legs）も残す。draft：確定前
-  const line = {id: d.id, t: drawnAt(d), cut: !!d.cut, pts: clean, taps: d.pts.slice(), road: d.road.slice(), st: (d.st || []).slice(), legs: d.legs.slice(), draft: !d.fixed};
+  const line = {id: d.id, no: noOf(d), t: drawnAt(d), cut: !!d.cut, pts: clean, taps: d.pts.slice(), road: d.road.slice(), st: (d.st || []).slice(), legs: d.legs.slice(), draft: !d.fixed};
   if (clean.length >= 2) { if (i >= 0) day.lines[i] = line; else day.lines.push(line); }
   else if (i >= 0) day.lines.splice(i, 1);
   else return;
@@ -862,10 +871,15 @@ async function finishDraft() {
   const d = rd; rd = null; draftLayer.clearLayers(); updUndo();
   if (d) render();
 }
+// 続きを描く線：消しゴムで切った所があればその手前の線、なければ最後に描いた線（2026-12-23）
+function nextDraft(date) {
+  const ls = getDay(date).lines.filter(x => x.draft && x.taps && x.taps.length);
+  return ls.find(isCut) || ls.reduce((a, b) => !a || drawnAt(b) >= drawnAt(a) ? b : a, null);
+}
 function resumeDraft() {
   if (rd || erasing) return;
-  const l = getDay(curDate).lines.find(x => x.draft && x.taps);
-  if (l) rd = {id: l.id, t: drawnAt(l), cut: isCut(l), date: curDate, pts: l.taps.slice(), road: l.road.slice(), st: (l.st || []).slice(), legs: l.legs.slice(), redo: []};
+  const l = nextDraft(curDate);
+  if (l) rd = {id: l.id, no: noOf(l), t: drawnAt(l), cut: isCut(l), date: curDate, pts: l.taps.slice(), road: l.road.slice(), st: (l.st || []).slice(), legs: l.legs.slice(), redo: []};
 }
 // 決定：最後の点の色付きの丸と白丸が消え、実線だけが残る
 // 決定したら日付ルート画面を閉じて記録画面へ（◀▶ で戻せるのはここまで）
@@ -914,32 +928,36 @@ function chainOrder(items, ends = lineEnds) {
   return out;
 }
 // 決定したとき：その日の線（タップの点と区間があるもの）をつながる順に1本へまとめる。少し離れたつなぎ目は短い直線で結ぶ
+const stOf = l => l.taps.map((_, i) => !!(l.st && l.st[i]));   // 長押しで引いた直線の印（点ごと）
 async function joinDay(date) {
   const day = getDay(date), ok = day.lines.filter(l => l.taps && l.legs && l.taps.length >= 2), rest = day.lines.filter(l => !ok.includes(l));
   if (!ok.length) return;
-  const merged = chainOrder(ok).map(ch => {
-    const m = {id: ch[0].id, t: Math.min(...ch.map(drawnAt)), taps: ch[0].taps.slice(), road: ch[0].road.slice(), legs: ch[0].legs.slice(), draft: false};
+  // 散歩ごとにつなぐ（1本目と2本目は、家の前で触れていても別の線のまま）。途中の番号がなくなっていたら詰める
+  const merged = walks(ok).flatMap((g, no) => g.map(ch => {
+    const m = {id: ch[0].id, no, t: Math.min(...ch.map(drawnAt)), taps: ch[0].taps.slice(), road: ch[0].road.slice(), st: stOf(ch[0]), legs: ch[0].legs.slice(), draft: false};
     for (const n of ch.slice(1)) {
       const a = m.taps[m.taps.length - 1], b = n.taps[0];
-      if (a[0] === b[0] && a[1] === b[1]) { m.taps.push(...n.taps.slice(1)); m.road.push(...n.road.slice(1)); m.legs.push(...n.legs); }
-      else { m.taps.push(...n.taps); m.road.push(...n.road); m.legs.push([a, b], ...n.legs); }
+      if (a[0] === b[0] && a[1] === b[1]) { m.taps.push(...n.taps.slice(1)); m.road.push(...n.road.slice(1)); m.st.push(...stOf(n).slice(1)); m.legs.push(...n.legs); }
+      else { m.taps.push(...n.taps); m.road.push(...n.road); m.st.push(true, ...stOf(n).slice(1)); m.legs.push([a, b], ...n.legs); }
     }
     m.pts = trimSpurs(joinLegs(m.legs));
     return m;
-  });
+  }));
   day.lines = rest.concat(merged);
   await saveDay(day);
 }
-// ルート画面の［削除］：描きかけのルートを丸ごと消す（決定済みのルート・メモ・写真は残る）。消したあともルート画面のまま
+// ルート画面の［削除］：決定前のルートを全部消す（［新規ルート］の時の決定済みのルート・メモ・写真は残る）。消したあともルート画面のまま
 $('bDelDraft').onclick = async () => {
   if (!rd || !rd.pts.length) return;
-  if (!await ask('描きかけのルートを削除しますか？元に戻せません。', '削除する', 'やめる', 'warn')) return;
-  const d = rd, day = getDay(d.date);
-  rd = null; draftLayer.clearLayers();
-  day.lines = day.lines.filter(l => l.id !== d.id);
+  const day = getDay(rd.date), keep = l => l.id !== rd.id && !l.draft;
+  const all = !day.segIds.length && !day.lines.some(keep);
+  if (!await ask((all ? 'この日のルートをすべて削除しますか？' : '描きかけのルートを削除しますか？') + '元に戻せません。', '削除する', 'やめる', 'warn')) return;
+  day.lines = day.lines.filter(keep);
+  rd = null; draftLayer.clearLayers(); eraseHist = []; eraseRedo = [];
   await saveDay(day); render(); updUndo(); toast('削除しました');
 };
-// 線を消す：タップした所に一番近い線（この日の分）
+// 線を消す：タップした所に一番近い線（この日の分）。決定した線は［修正・続き］を選ぶまで消せない。点の記録がない古い線は［修正・続き］で戻せないので、いつでも消せる
+const canErase = l => l.draft || !(l.taps && l.legs);
 function eraseAt(p) {
   const day = getDay(curDate), c = Math.cos(p[0] * Math.PI / 180);
   const mpp = 40075016 * c / (256 * 2 ** map.getZoom()), tol = Math.max(8, 16 * mpp);
@@ -947,7 +965,7 @@ function eraseAt(p) {
   const dLine = pts => { let m = Infinity; for (let i = 1; i < pts.length; i++) { const ax = X(pts[i - 1]), ay = Y(pts[i - 1]), dx = X(pts[i]) - ax, dy = Y(pts[i]) - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0; m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return m; };
   let best = null, bd = tol;
   day.lines.forEach((l, i) => {
-    if (rd && l.id === rd.id) return;   // 引き途中の線は ◀ で戻す
+    if (!canErase(l) || rd && l.id === rd.id) return;   // 引き途中の線は ◀ で戻す
     if (l.legs && l.legs.length) l.legs.forEach((lg, j) => { const d = dLine(lg); if (d < bd) { bd = d; best = {kind: 'leg', i, j, pts: lg}; } });
     else { const d = dLine(l.pts); if (d < bd) { bd = d; best = {kind: 'line', i, pts: l.pts}; } }   // 古い線は1本まるごと
   });
@@ -964,7 +982,7 @@ function eraseAt(p) {
         if (b - a < 1) return;
         const legs = l.legs.slice(a, b), pts = [];
         for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); }
-        out.push({id: 'l' + Date.now() + out.length, t: drawnAt(l), cut: true, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), st: (l.st || []).slice(a, b + 1), legs, draft: !!l.draft});
+        out.push({id: 'l' + Date.now() + out.length, no: noOf(l), t: drawnAt(l), cut: true, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), st: (l.st || []).slice(a, b + 1), legs, draft: !!l.draft});
       };
       mk(0, j); mk(j + 1, l.taps.length - 1);
       day.lines.splice(best.i, 1, ...out);
@@ -996,7 +1014,7 @@ async function addPoint(p, straight) {
   busy(true);
   try {
     const r = await placePoint(p);
-    if (!rd) rd = {id: 'l' + Date.now(), date: curDate, pts: [], road: [], st: [], legs: [], redo: []};
+    if (!rd) rd = {id: 'l' + Date.now(), no: Math.max(-1, ...getDay(curDate).lines.map(noOf)) + 1, date: curDate, pts: [], road: [], st: [], legs: [], redo: []};
     rd.pts.push(r.pt); rd.road.push(r.road); rd.st[rd.pts.length - 1] = straight; rd.redo = [];
     if (rd.pts.length > 1) rd.legs.push(await legPath(rd.pts.length - 1));
   } finally { busy(false); drawDraft(); updUndo(); await saveDraft(rd); }
@@ -1039,7 +1057,12 @@ $('bUndo').onclick = () => {   // 最後の点と、そこまでの区間を取�
   d.redo = d.redo || [];
   const st = !!(d.st && d.st[d.pts.length - 1]); if (d.st) d.st.length = Math.min(d.st.length, d.pts.length - 1);
   d.redo.push({st, pt: d.pts.pop(), road: d.road.pop(), leg: d.pts.length ? d.legs.pop() : null});
-  drawDraft(); updUndo(); saveDraft(d);
+  const saving = saveDraft(d);
+  // 1本を全部戻したら、その前に描いた線へ（［修正・続き］の時）
+  const l = d.pts.length ? null : nextDraft(d.date);
+  if (l) { rd = null; resumeDraft(); rd.redo = d.redo.concat({from: {id: d.id, no: noOf(d), t: drawnAt(d), cut: d.cut, date: d.date}}); render(); }
+  else drawDraft();
+  updUndo(); return saving;
 };
 // ルート画面のまま、その日のメモ・写真・マークを記録できる
 $('hPhoto').innerHTML = CAM.replace('width="26" height="26"', 'width="22" height="22"');
@@ -1061,6 +1084,10 @@ $('hMemo').onclick = () => {
 $('bRedo').onclick = () => {   // ◀ で戻した点を1つずつ元に戻す（消しゴムの間は、戻した区間をもう一度消す）
   if (erasing) { const h = eraseRedo.pop(); if (h) { eraseHist.push(h); applySnap(h.date, h.after); } return; }
   if (!rd || !rd.redo || !rd.redo.length) return;
+  if (rd.redo[rd.redo.length - 1].from) {   // ◀ で前の線へ移っていた分は、元の線に戻る
+    const redo = rd.redo, f = redo.pop().from;
+    rd = {...f, pts: [], road: [], st: [], legs: [], redo}; render();
+  }
   const d = rd, it = d.redo.pop();
   d.pts.push(it.pt); d.road.push(it.road); (d.st = d.st || [])[d.pts.length - 1] = !!it.st; if (d.pts.length > 1) d.legs.push(it.leg);
   drawDraft(); updUndo(); saveDraft(d);
@@ -1703,8 +1730,22 @@ function hdr() {
   ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
   $('hRoute').classList.toggle('on', painting);
 }
-$('hRoute').onclick = () => {
+// 決定したルートがある日は、直すのか新しく描くのかを聞く（2026-12-23）
+function askRoute() {
+  $('sheetBox').innerHTML = `<p>決定されたルートがあります</p><div class="row"><button class="go" id="rFix">修正・続き</button><button class="go" id="rNew">新規ルート</button></div><div class="row" style="margin-top:8px"><button class="light" id="rNo">戻る</button></div>`;
+  $('sheet').classList.add('open');
+  return new Promise(res => [['rFix', 'fix'], ['rNew', 'new'], ['rNo', null]].forEach(([id, v]) => $(id).onclick = () => { closeSheet(); res(v); }));
+}
+$('hRoute').onclick = async () => {
   if (painting) return;
+  if (!hasDraft(dayView)) {
+    const date = dayView, day = getDay(date), done = day.lines.filter(l => l.taps && l.legs && l.taps.length >= 2);
+    if (done.length) {
+      const a = await askRoute();
+      if (!a || dayView !== date) return;
+      if (a === 'fix') { done.forEach(l => l.draft = true); await saveDay(day); }   // その日の全部のルートを、決定する前に戻す
+    }
+  }
   setDate(dayView); show('map'); setPainting(true);
   // 描きかけの続きなら、描いていた時の位置と縮尺に戻す（覚えていなければ、描きかけの線が画面に収まるように）
   if (!rd || !rd.pts.length) return;
