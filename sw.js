@@ -1,6 +1,6 @@
 // Wandery service worker
 // 公開のたびに、下のバージョン番号を上げる
-const VERSION = 'v62';
+const VERSION = 'v63';
 const CACHE = 'wandery-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.json', 'apple-touch-icon.png', 'favicon.png', 'icon-512.png'];
 
