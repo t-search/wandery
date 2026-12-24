@@ -172,7 +172,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #aimRow{position:fixed;left:0;right:0;bottom:0;z-index:1980;display:none;background:#fff;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px rgba(0,0,0,.28)}
 #aimRow.on{display:block}
 #aimRow p{margin:0 0 12px;font-size:17px}
-/* 撮った写真を「写真」アプリにも保存する確認。マークの詳細を書いている途中でも出るので、ほかの確認とは別にして一番手前に（2026-12-24） */
+/* 「写真」アプリへ渡す準備に時間がかかった時の確認（2026-12-24） */
 #phSave{position:fixed;inset:0;z-index:2100;display:none;align-items:flex-end;background:rgba(0,0,0,.45)}
 #phSave.on{display:flex}
 #phSave>div{width:100%;background:#fff;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -249,6 +249,23 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .seg{display:flex;gap:6px;margin-bottom:12px}
 .seg button{flex:1;min-height:40px;background:#eef1ee;color:var(--sub)}
 .seg button.on{background:var(--g);color:#fff;font-weight:700}
+/* 写真の一覧（2026-12-24） */
+#gSel{min-height:36px;height:36px;padding:0 14px;flex:none;font-size:15px}
+#gAll{display:none;min-height:36px;height:36px;padding:0 14px;flex:none;font-size:15px;margin-left:auto}
+.gSelOn #gAll{display:block}
+.gGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.gGrid button{position:relative;min-height:0;aspect-ratio:1;padding:0;border-radius:8px;overflow:hidden;background:#e3e7e4}
+.gGrid img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.gGrid button.sv::before{content:'保存済み';position:absolute;z-index:1;left:0;right:0;bottom:0;padding:2px 0;background:rgba(20,40,60,.62);color:#fff;font-size:10px;font-weight:600;line-height:1.2;text-align:center}
+.gSelOn .gGrid button::after{content:'';position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);box-shadow:0 0 2px rgba(0,0,0,.5);box-sizing:border-box}
+.gSelOn .gGrid button.on::after{content:'✓';background:var(--o);color:#fff;font-size:13px;font-weight:700;line-height:16px;text-align:center}
+.gGrid button.on img{opacity:.7}
+#gBar{position:sticky;bottom:-12px;display:none;align-items:center;gap:12px;margin:12px -14px -12px;padding:10px 14px;background:#fff;border-top:1px solid var(--line);z-index:5}
+.gSelOn #gBar{display:flex}
+#gBox.gSelOn{display:flex;flex-direction:column}
+.gSelOn #gBar{margin-top:auto}
+#gBar span{flex:1;font-weight:700;font-variant-numeric:tabular-nums}
+#gBar button{flex:0 0 130px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);background:rgba(20,30,25,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:2100;display:none;width:max-content;max-width:90%;text-align:center}
 </style>
 </head>
@@ -314,7 +331,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 <div id="sheet"><div class="box" id="sheetBox"></div></div>
 <div id="viewer"><div id="vList"></div><div class="row"><button class="light" id="vClose" aria-label="閉じる"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="light" id="vMap">地図</button><button class="warn" id="vDel" aria-label="この写真を削除"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg></button></div></div>
-<div id="phSave"><div><p>「写真」にも保存しますか？</p><div class="row"><button class="go" id="phYes">保存する</button><button class="light" id="phNo">やめる</button></div></div></div>
+<div id="phSave"><div><p id="phMsg"></p><div class="row"><button class="go" id="phYes">保存する</button><button class="light" id="phNo">やめる</button></div></div></div>
 <div id="toast"></div>
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <input type="file" id="restoreIn" accept=".json,application/json" hidden>
@@ -322,7 +339,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.24d';
+const VER = '2026.12.24e';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -333,7 +350,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const DB = (() => {
   let p;
   const open = () => p || (p = new Promise((res, rej) => {
-    const r = indexedDB.open('wandery', 4);
+    const r = indexedDB.open('wandery', 5);
     r.onupgradeneeded = () => {
       const d = r.result, has = n => d.objectStoreNames.contains(n);
       if (!has('segs')) d.createObjectStore('segs', {keyPath: 'id'});   // 塗った道のかたち
@@ -341,6 +358,7 @@ const DB = (() => {
       if (!has('pins')) d.createObjectStore('pins', {keyPath: 'id'});   // 印（自宅・場所）
       if (!has('types')) d.createObjectStore('types', {keyPath: 'id'}); // 自分で作った印の種類
       if (!has('photos')) d.createObjectStore('photos', {keyPath: 'id'}); // 写真 {id, src}。日とマークの photos には id だけを入れ、見る時に読む（2026-12-24）
+      if (!has('thumbs')) d.createObjectStore('thumbs', {keyPath: 'id'}); // 写真の一覧で使う小さな写真 {id, t, saved}。saved は「写真」アプリに保存した時刻
     };
     r.onblocked = () => toast('ほかで開いている Wandery を閉じてください');
     r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); };
@@ -411,7 +429,41 @@ async function movePhotos(store, map) {
 // どの日・マークからも使われなくなった写真を片づける（1日以上たったものだけ。入れている途中のものを消さないため）
 async function sweepPhotos() {
   const used = new Set([...days.values(), ...pins.values()].flatMap(x => x.photos || []));
-  for (const id of await DB.keys('photos')) if (!used.has(id) && +id.slice(1).split('-')[0] < Date.now() - 86400000) await DB.del('photos', id);
+  for (const id of await DB.keys('photos')) if (!used.has(id) && +id.slice(1).split('-')[0] < Date.now() - 86400000) { await DB.del('photos', id); await DB.del('thumbs', id); }
+}
+
+// 小さな写真（240px の正方形）：一覧に出た時に、無ければ作ってしまっておく
+const thCache = new Map();
+async function getThumb(p) {
+  if (thCache.has(p)) return thCache.get(p);
+  const raw = isRaw(p), x = (!raw && await DB.get('thumbs', p)) || {id: p};
+  if (!x.t) {
+    const src = raw ? p : (await DB.get('photos', p) || {}).src; if (!src) return null;
+    const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = src; });
+    const c = document.createElement('canvas'), m = Math.min(im.width, im.height); c.width = c.height = 240;
+    c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 240, 240);
+    x.t = c.toDataURL('image/jpeg', .7); if (!raw) await DB.put('thumbs', x);
+  }
+  thCache.set(p, x); return x;
+}
+async function markSaved(ps) { for (const p of ps) { const x = await getThumb(p); if (!x || isRaw(p)) continue; x.saved = Date.now(); await DB.put('thumbs', x); } }
+// 縮小した写真に、撮った日時と場所を書き込んで渡す（「写真」アプリで、その日の写真として並ぶように）
+function photoFile(src, name, time, loc) {
+  const jpg = Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0)), d = new Date(time);
+  const ds = `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}\0`;
+  const b = new DataView(new ArrayBuffer(256)), u8 = new Uint8Array(b.buffer);
+  const txt = (o, t) => { for (let i = 0; i < t.length; i++) u8[o + i] = t.charCodeAt(i); };
+  const ent = (o, tag, type, n, v) => { b.setUint16(o, tag); b.setUint16(o + 2, type); b.setUint32(o + 4, n); if (typeof v === 'string') txt(o + 8, v); else b.setUint32(o + 8, v); };
+  txt(0, 'MM'); b.setUint16(2, 42); b.setUint32(4, 8);
+  b.setUint16(8, loc ? 2 : 1); ent(10, 0x8769, 4, 1, 40); if (loc) ent(22, 0x8825, 4, 1, 80);
+  b.setUint16(40, 1); ent(42, 0x9003, 2, 20, 58); txt(58, ds);
+  if (loc) {
+    const dms = (o, x) => { x = Math.abs(x); const g = Math.floor(x), m = Math.floor((x - g) * 60), q = Math.round((x - g - m / 60) * 3600 * 1000); [g, 1, m, 1, q, 1000].forEach((v, i) => b.setUint32(o + i * 4, v)); };
+    b.setUint16(80, 4); ent(82, 1, 2, 2, loc[0] < 0 ? 'S' : 'N'); ent(94, 2, 5, 3, 140); ent(106, 3, 2, 2, loc[1] < 0 ? 'W' : 'E'); ent(118, 4, 5, 3, 164);
+    dms(140, loc[0]); dms(164, loc[1]);
+  }
+  const head = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 1, 8, 0x45, 0x78, 0x69, 0x66, 0, 0]);   // 長さ 264 = 2 + 6 + 256
+  return new File([head, u8, jpg.subarray(2)], name, {type: 'image/jpeg', lastModified: time});
 }
 
 /* ========== 日付・計算 ========== */
@@ -1826,44 +1878,40 @@ const hereNow = () => new Promise(res => {
   navigator.geolocation.getCurrentPosition(p => res(p.coords.accuracy <= 100 ? [+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)] : null),
     () => res(null), {enableHighAccuracy: true, timeout: 15000, maximumAge: 10000});
 });
-/* Wandery で撮った写真を「写真」アプリにも残す（2026-12-24）
-   Web アプリは自動では入れられないので、撮った直後に iPhone の共有メニューを出し、「画像を保存」を押してもらう。縮小する前の写真を渡す。
-   メニューを自動で出すのを断られた時は、［保存する］を押してもらってから出す。「写真」から選んだものには出さない */
-function saveToPhotos(f) {
-  const d = {files: [f]};
-  if (!f || !navigator.canShare || !navigator.canShare(d)) return;
+/* 写真を iPhone の「写真」アプリへ（2026-12-24）。Web アプリは自動では入れられないので、共有メニューを出して「画像を保存」を押してもらう。
+   使うのは［履歴］→［写真］だけ（撮るたびに聞く形は、試してやめた）。準備に時間がかかって断られた時は、［保存する］をもう一度押してもらう */
+function shareFiles(files, msg, done) {
+  const d = {files};
+  if (!files.length || !navigator.canShare || !navigator.canShare(d)) return false;
   const close = () => $('phSave').classList.remove('on');
-  navigator.share(d).catch(e => {
+  navigator.share(d).then(done).catch(e => {
     if (e && e.name === 'AbortError') return;   // 本人がメニューを閉じた
-    $('phNo').onclick = close;
-    $('phYes').onclick = () => { close(); navigator.share(d).catch(e2 => { if (!e2 || e2.name !== 'AbortError') toast('保存のメニューを出せませんでした'); }); };
+    $('phMsg').textContent = msg; $('phNo').onclick = close;
+    $('phYes').onclick = () => { close(); navigator.share(d).then(done).catch(e2 => { if (!e2 || e2.name !== 'AbortError') toast('保存のメニューを出せませんでした'); }); };
     $('phSave').classList.add('on');
   });
+  return true;
 }
 const photoLayer = L.layerGroup().addTo(map);
 $('photoIn').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (draft) {
     const dr = draft;   // 待っている間に別のマークへ移っても、元のマークに入れる
-    let shot = null;
-    for (const f of files) { try { dr.photos.push(await addPhoto(await shrink(f))); if (justTaken(f, await readExif(f))) shot = f; } catch (err) { toast('読み込めない写真がありました'); } }
-    if (draft === dr) drawDraftPhotos();
-    saveToPhotos(shot); return;
+    for (const f of files) { try { dr.photos.push(await addPhoto(await shrink(f))); } catch (err) { toast('読み込めない写真がありました'); } }
+    if (draft === dr) drawDraftPhotos(); return;
   }
   const day = getDay(dayView || curDate);   // ルート画面からはその日の記録へ
   const fresh = [];   // いま撮った写真（場所は保存のあとで付ける）
-  let shot = null;
   for (const f of files) {
     try {
       const ex = await readExif(f), ph = await addPhoto(await shrink(f));
       locsOf(day); day.photos.push(ph); day.locs.push(ex.loc);
-      if (justTaken(f, ex)) { shot = f; if (!ex.loc) fresh.push(ph); }
+      if (!ex.loc && justTaken(f, ex)) fresh.push(ph);
     } catch (err) { toast('読み込めない写真がありました'); }
   }
   if (dayView) day.memo = $('memo').value;
   await saveDay(day);
   if (dayView) { drawPhotos(); $('photos').scrollLeft = $('photos').scrollWidth; } else toast(`写真を${files.length}枚入れました`);
-  saveToPhotos(shot);   // Wandery に入れ終わってから
   if (fresh.length) {
     const ll = await hereNow(), d2 = days.get(day.date);
     if (!ll || !d2) return;
@@ -1872,7 +1920,8 @@ $('photoIn').onchange = async e => {
   }
 };
 const vNow = () => Math.round($('vList').scrollLeft / $('vList').clientWidth);   // いま見えている写真の番号
-const vBtn = () => $('vMap').classList.toggle('on', !!(getDay(dayView).locs || [])[vNow()]);   // 場所の分かる写真だけ［地図］を出す
+let vObs = null, vAlt = null;   // 写真の一覧から開いた時の写真（× だけで、［地図］とゴミ箱は出さない）
+const vBtn = () => $('vMap').classList.toggle('on', !vAlt && !!(getDay(dayView).locs || [])[vNow()]);   // 場所の分かる写真だけ［地図］を出す
 $('vList').onscroll = () => { if ($('viewer').classList.contains('open')) vBtn(); };
 $('vMap').onclick = () => {
   const ll = (getDay(dayView).locs || [])[vNow()]; if (!ll) return;
@@ -1890,12 +1939,21 @@ function showPhotoMap(i) {
   L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="phMk">${CAM}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]}), interactive: false, zIndexOffset: 2000}).addTo(photoLayer);
   photoMapUI(); map.setView(ll, 17);
 }
-function openViewer(i) {
-  $('vList').innerHTML = getDay(dayView).photos.map(p => `<img ${phImg(p)} alt="">`).join('');
+function openViewer(i, list = null) {
+  vAlt = list; $('vDel').style.visibility = list ? 'hidden' : '';
+  $('vList').innerHTML = (list || getDay(dayView).photos).map(p => `<img ${phImg(p)} alt="">`).join('');
   $('viewer').classList.add('open');
-  $('vList').scrollLeft = i * $('vList').clientWidth; vBtn(); fillPhotos($('vList'));
+  $('vList').scrollLeft = i * $('vList').clientWidth; vBtn();
+  if (!list) { fillPhotos($('vList')); return; }
+  // 全部の写真が並ぶので、見えている所と両どなりだけ読む
+  if (vObs) vObs.disconnect();
+  vObs = new IntersectionObserver(es => es.forEach(async e => {
+    if (!e.isIntersecting) return;
+    vObs.unobserve(e.target); const src = await getPhoto(e.target.dataset.ph).catch(() => null); if (src) e.target.src = src;
+  }), {root: $('vList'), rootMargin: '0px 100%'});
+  $('vList').querySelectorAll('img[data-ph]').forEach(im => vObs.observe(im));
 }
-function closeViewer() { $('viewer').classList.remove('open'); $('vList').innerHTML = ''; }
+function closeViewer() { $('viewer').classList.remove('open'); $('vList').innerHTML = ''; vAlt = null; }
 $('vClose').onclick = closeViewer;
 $('vDel').onclick = async () => {
   if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'warn')) return;
@@ -1967,7 +2025,9 @@ function renderList() {
     $('dmBack').onclick = () => { const m = dayMarks; listFrom = m.from; openDay(m.d); };
     return;
   }
-  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsAll">全ルート</button></div>`;
+  const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsPhotos" class="${listKind === 'photos' ? 'on' : ''}">写真</button></div>`;
+  if (listKind !== 'photos') gSel = null;
+  if (listKind === 'photos') { renderPhotos(segBar); wireSeg(); return; }
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
     // カスタムマークの一覧・作るボタン（見出しはなし・2026-12-22）は、種類ボタンが並ぶ最初の画面だけ（種類を選んだ後の一覧には出さない）（2026-12-21）。作ったものは［＋ カスタムマークを作る］の下に並べる（2026-12-22）
@@ -1993,16 +2053,77 @@ function renderList() {
     cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${rec.has(ds) ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
   }
   const isNow = calMonth >= t.slice(0, 7);
-  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><p class="calN">オレンジの点は記録のある日です</p>`;
+  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><p class="calN">オレンジの点は記録のある日です</p><button class="item" id="lsAll" style="margin-top:14px"><div class="d">全ルート</div><span class="m">›</span></button>`;
   $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
   const mv = n => { const x = new Date(cy, cm - 1 + n, 1); calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; renderList(); };
   $('cPrev').onclick = () => mv(-1); $('cNext').onclick = () => mv(1);
   wireSeg();
 }
+/* 写真の一覧：日とマークの写真を全部、新しい日から、日付を出さずに並べる。［「写真」に保存］で選んで、まとめて「写真」アプリへ（2026-12-24） */
+let gSel = null;   // 選んでいる写真の番号（選択中でなければ null）
+let gObs = null;
+function allPhotos() {
+  const a = [];
+  for (const d of days.values()) d.photos.forEach((p, i) => a.push({p, d: d.date, loc: (d.locs || [])[i] || null}));
+  for (const n of pins.values()) for (const p of n.photos || []) a.push({p, d: pinDay(n) || '', loc: null});
+  return a.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : 0);
+}
+function renderPhotos(segBar) {
+  const all = allPhotos(), box = $('pList');
+  if (!all.length) { box.innerHTML = segBar + '<p class="empty">まだ写真がありません</p>'; return; }
+  box.innerHTML = segBar + `<div id="gBox"><div class="ltHead"><div class="sub2">すべて<span class="cnt">${all.length}枚</span></div><button class="light" id="gAll">全部</button><button class="light" id="gSel">「写真」に保存</button></div>` +
+    `<div class="gGrid">${all.map((x, i) => `<button data-g="${i}" aria-label="写真"></button>`).join('')}</div>` +
+    '<div id="gBar"><span></span><button class="go" id="gSave">保存</button></div></div>';
+  const cell = i => box.querySelector(`[data-g="${i}"]`), files = new Map();   // files：選んだ写真を先に用意しておく（押してすぐメニューを出すため）
+  const time = x => { const t = +x.p.slice(1).split('-')[0]; return !isRaw(x.p) && dstr(new Date(t)) === x.d ? t : x.d ? +dparse(x.d) + 43200000 : Date.now(); };   // 入れた日がその日でなければ、その日の昼とする
+  const make = async i => { if (files.has(i)) return; const x = all[i], src = await getPhoto(x.p); if (src) files.set(i, photoFile(src, `wandery_${x.d.replaceAll('-', '')}_${pad(i + 1)}.jpg`, time(x), x.loc)); };
+  const upd = () => {
+    $('gBox').classList.toggle('gSelOn', !!gSel); $('gBox').style.minHeight = gSel ? `${$('pStats').clientHeight - ($('gBox').getBoundingClientRect().top - $('pStats').getBoundingClientRect().top + $('pStats').scrollTop)}px` : '';   // 写真が少なくても［保存］の帯は一番下に
+    $('gSel').textContent = gSel ? 'やめる' : '「写真」に保存';
+    box.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', !!gSel && gSel.has(+b.dataset.g)));
+    $('gBar').firstChild.textContent = gSel && gSel.size ? `${gSel.size}枚` : '写真を選んでください'; $('gSave').disabled = !gSel || !gSel.size;
+  };
+  const pick = (i, on) => { if (on) { gSel.add(i); make(i); } else { gSel.delete(i); files.delete(i); } };
+  gSel = null; upd();
+  $('gSel').onclick = () => { gSel = gSel ? null : new Set(); files.clear(); upd(); };
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.g;
+    if (gSel) { pick(i, !gSel.has(i)); upd(); return; }
+    openViewer(i, all.map(x => x.p));
+  });
+  // ［全部］は、まだ保存していない写真だけを選ぶ。一度に渡すのは50枚まで（多すぎると失敗しやすいため）
+  $('gAll').onclick = async () => {
+    const left = [];
+    for (let i = 0; i < all.length; i++) { const p = all[i].p, x = thCache.get(p) || (!isRaw(p) && await DB.get('thumbs', p)); if (!x || !x.saved) left.push(i); }
+    if (!gSel) return;
+    if (!left.length) { toast('全部保存済みです'); return; }
+    if (left.length > 50) toast('一度に選べるのは50枚までです');
+    [...gSel].forEach(i => pick(i, false)); left.slice(0, 50).forEach(i => pick(i, true)); upd();
+  };
+  $('gSave').onclick = async () => {
+    const is = [...gSel].sort((a, b) => a - b);
+    for (const i of is) if (!files.has(i)) await make(i);
+    const ok = shareFiles(is.map(i => files.get(i)).filter(Boolean), `${is.length}枚の準備ができました`, async () => {
+      await markSaved(is.map(i => all[i].p)); is.forEach(i => { const c = cell(i); if (c) c.classList.add('sv'); });
+      if ($('gBox') && gSel) { gSel = null; files.clear(); upd(); }
+    });
+    if (!ok) toast('この端末では保存できません');
+  };
+  // 見えた所だけ、1枚ずつ小さな写真を出す
+  if (gObs) gObs.disconnect();
+  let q = Promise.resolve();
+  gObs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    gObs.unobserve(e.target);
+    q = q.then(async () => { if (!e.target.isConnected) return; const x = await getThumb(all[+e.target.dataset.g].p); if (x) { e.target.innerHTML = `<img src="${x.t}" alt="">`; e.target.classList.toggle('sv', !!x.saved); } }).catch(() => {});
+  }), {root: $('pStats'), rootMargin: '400px'});
+  box.querySelectorAll('[data-g]').forEach(b => gObs.observe(b));
+}
 function wireSeg() {
   $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
   $('lsPins').onclick = () => { listKind = 'pins'; listType = null; renderList(); };
-  $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（左上の × で履歴のカレンダーに戻る）
+  $('lsPhotos').onclick = () => { listKind = 'photos'; listType = null; renderList(); };
+  if ($('lsAll')) $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（左上の × で履歴のカレンダーに戻る）
 }
 
 /* ========== 履歴 ========== */
@@ -2040,7 +2161,7 @@ async function backup() {
   if (ids.length > 60) toast('準備しています…');
   const parts = [];
   try {
-    for (const id of ids) { const x = await DB.get('photos', id); if (x) parts.push(new Blob([JSON.stringify(x) + '\n'])); }
+    for (const id of ids) { const x = await DB.get('photos', id), t = await DB.get('thumbs', id); if (x && t && t.saved) x.saved = t.saved; if (x) parts.push(new Blob([JSON.stringify(x) + '\n'])); }
   } catch (e) { toast('写真を読み込めませんでした'); return; }
   const blob = new Blob([`{"app":"wandery","v":4,"photos":${parts.length},` + rest.slice(1) + '\n', ...parts], {type: 'application/json'}), fname = 'wandery-backup.json';   // 日付なしの決まった名前（2026-12-21）。同じ場所に保存すれば上書きで済む
   // スマホは共有の画面（「ファイルに保存」など）を1回で出す。できないとき（PCなど）はダウンロード
@@ -2080,7 +2201,7 @@ $('restoreIn').onchange = async e => {
     // 先に写真を全部棚へ入れ、そろってから記録を一度に置き換える。途中で失敗したら、いまの記録のまま（前の写真は次からの起動で片づく）
     toast('復元しています…');
     const ids = new Map(); let n = 0;
-    for await (const row of rows) { if (!row) continue; const x = JSON.parse(row), id = phId(); await DB.put('photos', {id, src: x.src}); ids.set(x.id, id); n++; }
+    for await (const row of rows) { if (!row) continue; const x = JSON.parse(row), id = phId(); await DB.put('photos', {id, src: x.src}); if (x.saved) await DB.put('thumbs', {id, saved: x.saved}); ids.set(x.id, id); n++; }
     if (n !== (data.photos || 0)) throw 0;   // 途中で切れたファイル
     for (const x of [...data.days, ...(data.pins || [])]) {
       const a = [];
@@ -2089,7 +2210,7 @@ $('restoreIn').onchange = async e => {
     }
     const all = {segs: data.segs, days: data.days, pins: data.pins || [], types: data.types || []};
     await DB.batch(Object.keys(all), st => { for (const k in all) { st(k).clear(); for (const v of all[k]) st(k).put(v); } });
-    segs.clear(); days.clear(); pins.clear(); ctypes.clear(); phCache.clear();
+    segs.clear(); days.clear(); pins.clear(); ctypes.clear(); phCache.clear(); thCache.clear();
     for (const v of all.segs) segs.set(v.id, v);
     for (const v of all.days) days.set(v.date, v);
     for (const v of all.pins) pins.set(v.id, v);
