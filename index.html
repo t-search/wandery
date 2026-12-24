@@ -313,7 +313,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.24';
+const VER = '2026.12.24b';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1396,13 +1396,13 @@ function editPin(p, isNew) {
   draft = {...p, photos: [...p.photos]};
   const isHome = draft.kind === 'home', t = typeOf(draft);
   // 上に種類（変えたいときは削除して置き直す）
-  $('sheetBox').innerHTML = `${isNew ? '<h3>マークを置く</h3>' : ''}
+  $('sheetBox').innerHTML = `${isNew ? '<h3>マークの詳細</h3>' : ''}
     <div class="tnow">${isHome ? homeBadge(30) : badge(t, 30)}${isHome ? '自宅' : esc(t.name)}${isNew ? '' : '<button class="light" id="pMove">移動</button><button class="warn" id="pDel">削除</button>'}</div>
     ${isHome ? '' : `<input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">`}
     <textarea id="pMemo" placeholder="メモ">${esc(draft.memo)}</textarea>
     <div class="photos" id="pPhotos"></div>
     ${!isNew && pinDay(p) ? `<div class="pday">${pinDay(p).replaceAll('-', '/')}</div>` : ''}
-    <div class="row"><button class="go" id="pOk">${isNew ? '次へ' : '保存'}</button><button class="light" id="pNo">${isNew ? 'やめる' : '閉じる'}</button></div>`;
+    <div class="row"><button class="go" id="pOk">${isNew ? '場所を選ぶ' : '保存'}</button><button class="light" id="pNo">${isNew ? 'やめる' : '閉じる'}</button></div>`;
   $('sheet').classList.add('open');
   drawDraftPhotos();
   const take = () => { if (!isHome) draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value; };
@@ -1470,9 +1470,9 @@ function pinItem(p) {
     </button>`;
 }
 const ICON_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/></svg>';
-// その日のマークの一覧：見た目は種類の一覧と同じ、並びは置いた順。← でその日の記録画面へ（2026-12-24）
+// その日のマークの一覧：見た目は種類の一覧と同じ、並びは置いた順（自宅だけは一番最初）。← でその日の記録画面へ（2026-12-24）
 function dayMarksHtml() {
-  const at = p => p.at || +p.id.slice(1) || 0;
+  const at = p => p.kind === 'home' ? 0 : p.at || +p.id.slice(1) || 0;   // 自宅はいつ置いても一番最初
   const sel = [...pins.values()].filter(p => pinDay(p) === dayMarks.d).sort((a, b) => at(a) - at(b));
   return `<div class="ltHead"><div class="sub2">${dlabel(dayMarks.d)}</div><button class="light" id="dmBack" aria-label="記録画面へ戻る">${ICON_BACK}</button></div>` + (sel.length ? sel.map(pinItem).join('') : '<p class="empty" style="margin-top:20px">登録がありません</p>');
 }
@@ -1606,9 +1606,9 @@ function navBtns() {
   $('dayPrev').setAttribute('aria-label', ph ? '前の写真' : '前の記録'); $('dayNext').setAttribute('aria-label', ph ? '次の写真' : '次の記録');
 }
 // その日にマークした数（2026-12-24）。マークの日付は最初に置いた日で、名前・メモ・写真・場所を直しても変えない。
-// 置いた時刻は id（'p'＋ミリ秒）から分かる。自宅は at に入れる。前からの自宅だけは時刻が無いので、2026-12-21（本人に確認済み）とする
+// 置いた時刻は id（'p'＋ミリ秒）から分かる。自宅は at に入れる。前からの自宅だけは時刻が無いので、2026-12-20（本人に確認済み）とする
 const ICON_PIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c-4.2 0-7.3 3.1-7.3 7.1C4.7 15 12 21.5 12 21.5s7.3-6.5 7.3-11.9c0-4-3.1-7.1-7.3-7.1z"/><circle cx="12" cy="9.6" r="2.2"/></svg>';
-const pinDay = p => p.at ? dstr(new Date(p.at)) : /^p\d{13}$/.test(p.id) ? dstr(new Date(+p.id.slice(1))) : p.kind === 'home' ? '2026-12-21' : null;
+const pinDay = p => p.at ? dstr(new Date(p.at)) : /^p\d{13}$/.test(p.id) ? dstr(new Date(+p.id.slice(1))) : p.kind === 'home' ? '2026-12-20' : null;
 const recDays = () => new Set([...days.keys(), ...[...pins.values()].map(pinDay).filter(Boolean)]);   // 記録のある日（ルート・メモ・写真・マークのどれか）
 const pinsOn = d => [...pins.values()].filter(p => pinDay(p) === d).length;
 const showPins = () => { if (view === 'day') $('dPins').innerHTML = ICON_PIN + pinsOn(dayView); };   // 記録画面を開いたままマークを直した・消した時も、数字をすぐ変える
