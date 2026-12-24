@@ -256,7 +256,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .gGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .gGrid button{position:relative;min-height:0;aspect-ratio:1;padding:0;border-radius:8px;overflow:hidden;background:#e3e7e4}
 .gGrid img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.gGrid button.sv::before{content:'保存済み';position:absolute;z-index:1;left:0;right:0;bottom:0;padding:2px 0;background:rgba(20,40,60,.62);color:#fff;font-size:10px;font-weight:600;line-height:1.2;text-align:center}
+.gSelOn .gGrid button.sv::before{content:'保存済み';position:absolute;z-index:1;left:0;right:0;bottom:0;padding:2px 0;background:rgba(20,40,60,.62);color:#fff;font-size:10px;font-weight:600;line-height:1.2;text-align:center}
 .gSelOn .gGrid button::after{content:'';position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);box-shadow:0 0 2px rgba(0,0,0,.5);box-sizing:border-box}
 .gSelOn .gGrid button.on::after{content:'✓';background:var(--o);color:#fff;font-size:13px;font-weight:700;line-height:16px;text-align:center}
 .gGrid button.on img{opacity:.7}
@@ -339,7 +339,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.24e';
+const VER = '2026.12.24f';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -2105,7 +2105,7 @@ function renderPhotos(segBar) {
     for (const i of is) if (!files.has(i)) await make(i);
     const ok = shareFiles(is.map(i => files.get(i)).filter(Boolean), `${is.length}枚の準備ができました`, async () => {
       await markSaved(is.map(i => all[i].p)); is.forEach(i => { const c = cell(i); if (c) c.classList.add('sv'); });
-      if ($('gBox') && gSel) { gSel = null; files.clear(); upd(); }
+      if ($('gBox') && gSel) { gSel = null; files.clear(); upd(); toast('保存しました'); }   // 「保存済み」は選んでいる間だけ出す
     });
     if (!ok) toast('この端末では保存できません');
   };
