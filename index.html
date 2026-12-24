@@ -81,18 +81,22 @@ header{gap:6px}
 
 #pDay{max-height:52%;overflow-y:auto}
 #pDay h2{font-size:17px;margin:0;text-align:center}
-/* 左から 日付・再生（▶／■）・ルートの長さ・オールクリア（ゴミ箱マーク）（2026-12-22） */
-#pDay .dhead{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:6px;margin-bottom:8px}
+/* 左から 日付・再生（▶／■）・この日にマークした数・ルートの長さ・オールクリア（ゴミ箱マーク）（2026-12-22） */
+#pDay .dhead{display:grid;grid-template-columns:auto auto auto 1fr auto;align-items:center;gap:6px;margin-bottom:8px}
 #pDay .dhead h2{white-space:nowrap;font-size:16px;text-align:left;font-variant-numeric:tabular-nums}
 /* いちばん長い日付の幅をいつも取っておき、▶ の位置を動かさない（2026-12-22） */
 #pDay .dhead h2::after{content:'2026年12月22日(火)';display:block;height:0;overflow:hidden;visibility:hidden}
-#dKm{text-align:right;padding-right:8px;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px;font-weight:700;color:var(--g)}
-@media(max-width:350px){#pDay .dhead h2{font-size:14px}#dKm{font-size:13px;padding-right:2px}}
+#dPins{display:flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px;font-weight:700;color:var(--o)}
+#dPins{position:relative;cursor:pointer}
+#dPins::after{content:'';position:absolute;inset:-12px -5px -10px}
+#dKm{text-align:right;padding-right:4px;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px;font-weight:700;color:var(--g)}
+
 /* ボタンは日付の文字ほどの高さ。押せる範囲だけ上下に広げておく（2026-12-22） */
 #pDay .dhead button{min-height:26px;height:26px;border-radius:8px;white-space:nowrap;position:relative}
 #pDay .dhead button::after{content:'';position:absolute;inset:-10px -4px -8px}
-#dPlay{justify-self:start;width:44px;padding:0;display:grid;place-items:center}
-#dDel{justify-self:end;width:44px;padding:0;display:grid;place-items:center}
+#dPlay{justify-self:start;width:36px;padding:0;display:grid;place-items:center}
+#dDel{justify-self:end;width:36px;padding:0;display:grid;place-items:center}
+@media(max-width:350px){#pDay .dhead{gap:4px}#pDay .dhead h2{font-size:13px}#dPins,#dKm{font-size:12px}#dPins svg{width:13px;height:13px}#dKm{padding-right:2px}#dPlay,#dDel{width:32px}}
 #pDay .dhead .arrow{padding:0 10px;background:#eef1ee;color:var(--g);font-size:20px}
 #pDay .dhead .arrow:disabled{opacity:.3}
 #pDay .km{text-align:center;color:var(--sub);font-size:14px;margin-bottom:8px}
@@ -113,7 +117,7 @@ header{gap:6px}
 .item .m{font-size:14px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .k{font-size:20px;font-weight:700;color:var(--o);white-space:nowrap}
 .empty{color:var(--sub);text-align:center;margin-top:40px}
-#zoomNow{margin-left:18px;color:#ffa24d;font-variant-numeric:tabular-nums}
+#zoomNow{display:inline-block;margin:-10px 0 -10px 4px;padding:10px 14px;cursor:pointer;color:#ffa24d;font-variant-numeric:tabular-nums}
 .big{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
 .big .l{font-size:14px;color:var(--sub)}
 .big .v{font-size:34px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -135,6 +139,9 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:2000}
 #sheet.open{display:flex}
+/* マークの詳細だけは後ろを暗くしない（地図の場所も一緒に見るため）（2026-12-23） */
+#sheet:has(#pOk){background:transparent}
+#sheet:has(#pOk) .box{box-shadow:0 -3px 14px rgba(0,0,0,.28)}
 #sheet .box{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 #sheet p{margin:0 0 12px;font-size:17px}
 #viewer{position:fixed;inset:0;background:#000;z-index:1990;display:none;flex-direction:column}
@@ -157,6 +164,14 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #locBtn.on{background:#e7f0fd;border-color:#1a73e8}
 #done{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #done.on{display:block}
+/* マークを置く時：タップした所に出る仮のマーク。引いた倍率でも指でつかめるよう、小さくしない（2026-12-23） */
+.newMk .pinH,.newMk .pinP{transform:scale(max(1,var(--ps,1)));opacity:1!important;outline:3px solid var(--o);outline-offset:2px;pointer-events:auto!important}
+.tiny .newMk .pinP{font-size:16px}
+.tiny .newMk .pinH svg{display:block}
+/* 「この場所にマークしますか？」：ほかの確認と同じ形。ただし地図は明るいままで、動かせる */
+#aimRow{position:fixed;left:0;right:0;bottom:0;z-index:1980;display:none;background:#fff;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px rgba(0,0,0,.28)}
+#aimRow.on{display:block}
+#aimRow p{margin:0 0 12px;font-size:17px}
 /* カレンダーから開いた記録画面だけ、地図の左上に［閉じる］（押すとカレンダーへ）（2026-12-21） */
 #dayBack{position:absolute;top:10px;left:10px;z-index:960;display:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:var(--g);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);place-items:center}
 #dayBack.on{display:grid}
@@ -215,6 +230,8 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .moving .pinH,.moving .pinP,.moving .pinS{outline:3px solid var(--o);outline-offset:2px}
 #sheet input[type=text]{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 #sheet textarea{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:70px;resize:vertical}
+/* マークの詳細：マークした日は、写真の下の右端に小さく薄く（2026-12-24） */
+#sheet .pday{text-align:right;font-size:11px;line-height:1;color:#a9b0ac;margin:-2px 2px 8px;font-variant-numeric:tabular-nums}
 #sheet h3{margin:0 0 6px;font-size:18px}
 #sheet .pm{white-space:pre-wrap;margin:0 0 8px;color:var(--ink)}
 #sheet .box{max-height:85vh;overflow-y:auto}
@@ -242,6 +259,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <div id="banner">歩いた道をタップ</div>
   <div id="busy">道を読み込み中…</div>
   <button class="dark" id="done">完了</button>
+  <div id="aimRow"><p>この場所にマークしますか？</p><div class="row"><button class="go" id="aimOk">決定</button><button class="light" id="aimNo">やめる</button></div></div>
   <button class="dark" id="dayBack" aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="dayNav"><button id="dayPrev" aria-label="前の記録"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="dayNext" aria-label="次の記録"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <!-- 操作（「操作」ボタンで開くポップアップ） -->
@@ -264,7 +282,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 <!-- 1日の記録 -->
 <div id="pDay" class="panel hide">
-  <div class="dhead"><h2 id="dTitle"></h2><button class="go" id="dPlay" aria-label="再生"></button><span id="dKm"></span><button class="warn" id="dDel" aria-label="オールクリア"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg></button></div>
+  <div class="dhead"><h2 id="dTitle"></h2><button class="go" id="dPlay" aria-label="再生"></button><span id="dPins" role="button" aria-label="この日のマークの一覧"></span><span id="dKm"></span><button class="warn" id="dDel" aria-label="オールクリア"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg></button></div>
   <textarea id="memo" class="pen" placeholder=" " aria-label="メモ"></textarea>
   <div class="photos" id="photos"></div>
 </div>
@@ -295,7 +313,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.23d';
+const VER = '2026.12.24';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -350,8 +368,9 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.style.display = 'block';
   clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2500);
 }
+// ボタンの並びは、どの画面も 左＝する・右＝やめる（2026-12-23）
 function ask(msg, ok, cancel = 'やめる', okClass = 'go') {
-  $('sheetBox').innerHTML = `<p>${esc(msg)}</p><div class="row"><button class="light" id="sNo">${esc(cancel)}</button><button class="${okClass}" id="sYes">${esc(ok)}</button></div>`;
+  $('sheetBox').innerHTML = `<p>${esc(msg)}</p><div class="row"><button class="${okClass}" id="sYes">${esc(ok)}</button><button class="light" id="sNo">${esc(cancel)}</button></div>`;
   $('sheet').classList.add('open');
   return new Promise(res => {
     $('sNo').onclick = () => { $('sheet').classList.remove('open'); res(false); };
@@ -575,6 +594,7 @@ L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
 // 今の倍率は上のバーの Wandery の横に数字だけ出す。＋－ボタンは使わないのでやめた（拡大・縮小は2本指で）（2026-12-22）
 const showZoom = () => { const z = Math.round(map.getZoom()); $('zoomNow').textContent = z >= map.getMaxZoom() ? 'MAX' : z; };
 map.on('zoomend', showZoom); showZoom();
+$('zoomNow').onclick = () => map.setZoom(START_Z);   // 数字をタップすると、見ている場所のまま倍率17に（2026-12-23）
 map.on('moveend', () => {
   const v = {c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom()};
   try { localStorage.setItem('wandery_view', JSON.stringify(v)); } catch (e) {}
@@ -1005,7 +1025,7 @@ async function applySnap(date, snap) {
 map.on('click', e => {
   hideHere();   // 地図のどこかをタップしたら、現在地の表示は消す（どの画面でも。2026-12-23）
   if (Date.now() < holdEnd) return;   // 長押しで点を置いた後、指を離した時の分
-  if (pinMode) { placePin(e.latlng); return; }
+  if (pinMode) { aimAt(e.latlng); return; }
   if (!painting || working) return;
   if (scope === 'all') { toast('引くときは「この日」にしてください'); return; }
   const p = [e.latlng.lat, e.latlng.lng];
@@ -1226,7 +1246,7 @@ function drawPins() {
   for (const p of pins.values()) {
     const m = L.marker([p.lat, p.lng], {icon: pinIcon(p), zIndexOffset: p.kind === 'home' ? 1000 : 500}).addTo(pinLayer);
     // ルート画面ではマークを開かず、その場所にルートの点を置く（始点の丸と同じ）。マークを置く状態の時は今までどおり開く
-    m.on('click', () => { if (moving) return; if (painting && !pinMode) map.fire('click', {latlng: m.getLatLng()}); else { hideHere(); openPin(p.id); } });
+    m.on('click', () => { if (moving) return; if (painting || pinMode) map.fire('click', {latlng: m.getLatLng()}); else { hideHere(); openPin(p.id); } });
     marks.set(p.id, m);
   }
   // 自宅前の道路に「始点」の青い丸（アイコン左側の丸）。印と同じく地図に固定し、ルートや他の印より前に出す
@@ -1258,15 +1278,18 @@ async function ensureStart() {
   h.startFor = [h.lat, h.lng];
   pins.set(h.id, h); await DB.put('pins', h); drawPins();
 }
-// マークを置く順番（2026-12-21）：［マーク］→ 種類を選ぶ → 置く場所をタップ → 名前など → 保存
+// マークを置く順番（2026-12-21）：［マーク］→ 種類を選ぶ → 名前など → 場所をタップ → 仮のマークが出る（動かせる）→ 決定（2026-12-23 に順番を変更）
+let newMk = null;    // タップした所に出ている仮のマーク
+let newPin = null;   // 場所を決めている途中のマーク（名前などは入力済み）
 let pinMode = false, pinType = null;   // pinType：選んだ種類の id（'home' は自宅）
 function setPinMode(on) {
   pinMode = on;
-  if (!on) pinType = null;
+  if (!on) { pinType = null; newPin = null; }
+  if (newMk) { map.removeLayer(newMk); newMk = null; }
+  $('aimRow').classList.remove('on');   // ［決定］はタップして仮のマークが出てから
   $('hMark').classList.toggle('on', on);
   if (on) {
-    const nm = pinType === 'home' ? '自宅' : typeOf({type: pinType}).name;
-    $('banner').textContent = `${nm}の場所をタップ`;
+    $('banner').textContent = '場所をタップ';
     $('banner').classList.add('on');
   } else if (painting) banner();
   else $('banner').classList.remove('on');
@@ -1274,8 +1297,14 @@ function setPinMode(on) {
 $('hMark').onclick = () => { if (pinMode) setPinMode(false); else chooseType(); };
 
 function closeSheet() { $('sheet').classList.remove('open'); }
+// 履歴の一覧から開いた詳細では、後ろに見えている左上の × も効くようにする（［閉じる］と同じく書きかけは残らない）
+$('sheet').addEventListener('click', e => {
+  if (e.target !== $('sheet') || !$('pOk') || !pinBack) return;
+  const b = $('dayBack').getBoundingClientRect();
+  if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) { draft = null; closeSheet(); $('dayBack').click(); }
+});
 const home = () => [...pins.values()].find(p => p.kind === 'home');
-async function savePin(p) { pins.set(p.id, p); await DB.put('pins', p); drawPins(); if (p.kind === 'home') ensureStart(); }
+async function savePin(p) { pins.set(p.id, p); await DB.put('pins', p); drawPins(); showPins(); if (p.kind === 'home') ensureStart(); }
 
 // ［マーク］を押したら、まず種類を選ぶ
 function chooseType() {
@@ -1286,23 +1315,40 @@ function chooseType() {
     <button class="item" id="kNew"><div class="d" style="color:var(--sub)">＋ カスタムマークを作る</div></button>
     <div class="row"><button class="light" id="kNo">やめる</button></div>`;
   $('sheet').classList.add('open');
-  const pick = id => { closeSheet(); pinType = id; setPinMode(true); };
+  const pick = id => {
+    closeSheet();
+    if (id === 'home') { pinType = id; setPinMode(true); return; }   // 自宅は名前がないので、すぐ場所へ
+    editPin({id: 'p' + Date.now(), kind: 'place', type: id, lat: 0, lng: 0, name: '', memo: '', photos: []}, true);
+  };
   $('kNo').onclick = closeSheet;
   $('sheetBox').querySelectorAll('[data-t]').forEach(b => b.onclick = () => pick(b.dataset.t));
   $('kNew').onclick = () => editType(null, t => pick(t.id), chooseType);
 }
-// 種類を選んだあと、地図をタップした場所に置く
-async function placePin(ll) {
-  const type = pinType; setPinMode(false);
-  if (!type) return;
+// タップした所に仮のマークを出す。指で動かすか、別の所をタップすると移る
+function aimAt(ll) {
+  if (newMk) { newMk.setLatLng(ll); return; }
+  newMk = L.marker(ll, {icon: pinIcon(newPin || {kind: 'home'}), draggable: true, zIndexOffset: 3000}).addTo(map);
+  newMk.getElement().classList.add('newMk');
+  $('banner').classList.remove('on');
+  $('aimRow').classList.add('on');
+  // 画面の下の方をタップした時は、確認の画面に隠れないよう地図を上へずらす
+  const y = map.latLngToContainerPoint(ll).y + map.getContainer().getBoundingClientRect().top, lim = $('aimRow').getBoundingClientRect().top - 50;
+  if (y > lim) map.panBy([0, y - lim], {animate: true, duration: .3});
+}
+// 場所の［決定］：仮のマークの場所に置いて保存する
+$('aimOk').onclick = async () => {
+  if (!newMk) return;
+  const ll = newMk.getLatLng(), type = pinType, d = newPin; setPinMode(false); hideHere();
   if (type === 'home') {
     const h = home();
     if (h) { h.lat = ll.lat; h.lng = ll.lng; await savePin(h); toast('自宅の位置を変えました'); }
-    else { await savePin({id: 'home', kind: 'home', lat: ll.lat, lng: ll.lng, name: '自宅', memo: '', photos: []}); toast('自宅を置きました'); }
+    else { await savePin({id: 'home', kind: 'home', at: Date.now(), lat: ll.lat, lng: ll.lng, name: '自宅', memo: '', photos: []}); toast('自宅を置きました'); }
     return;
   }
-  editPin({id: 'p' + Date.now(), kind: 'place', type, lat: ll.lat, lng: ll.lng, name: '', memo: '', photos: []}, true);
-}
+  if (!d) return;
+  d.lat = ll.lat; d.lng = ll.lng; await savePin(d); toast('保存しました');
+};
+$('aimNo').onclick = () => setPinMode(false);
 
 /* 自分で作る種類（新規 t=null／直す） */
 function editType(t, onSaved, onCancel) {
@@ -1311,7 +1357,7 @@ function editType(t, onSaved, onCancel) {
     <input type="text" id="tName" placeholder="名前（例：自販機）" value="${esc(cur.name)}">
     <div class="lab">絵</div><div class="pick" id="tEmo"></div>
     <div class="lab">色</div><div class="pick" id="tCol">${COLORS.map(c => `<button data-c="${c}" class="c ${c === cur.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
-    <div class="row">${t ? '<button class="warn" id="tDel">削除</button>' : ''}<button class="light" id="tNo">やめる</button><button class="go" id="tOk">保存</button></div>`;
+    <div class="row"><button class="go" id="tOk">保存</button><button class="light" id="tNo">やめる</button>${t ? '<button class="warn" id="tDel">削除</button>' : ''}</div>`;
   $('sheet').classList.add('open');
   const mark = (box, attr, val) => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val));
   // デフォルトのマークで使っている絵は出さない。前に選んだものを直す時だけ、その絵を先頭に残す（2026-12-22）
@@ -1355,19 +1401,22 @@ function editPin(p, isNew) {
     ${isHome ? '' : `<input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">`}
     <textarea id="pMemo" placeholder="メモ">${esc(draft.memo)}</textarea>
     <div class="photos" id="pPhotos"></div>
-    <div class="row"><button class="go" id="pOk">保存</button><button class="light" id="pNo">${isNew ? 'やめる' : '閉じる'}</button></div>`;
+    ${!isNew && pinDay(p) ? `<div class="pday">${pinDay(p).replaceAll('-', '/')}</div>` : ''}
+    <div class="row"><button class="go" id="pOk">${isNew ? '次へ' : '保存'}</button><button class="light" id="pNo">${isNew ? 'やめる' : '閉じる'}</button></div>`;
   $('sheet').classList.add('open');
   drawDraftPhotos();
   const take = () => { if (!isHome) draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value; };
   $('pNo').onclick = () => { draft = null; closeSheet(); };
-  $('pOk').onclick = async () => { take(); const d = draft; draft = null; await savePin(d); closeSheet(); toast('保存しました'); };
+  $('pOk').onclick = async () => { take(); const d = draft; draft = null;
+    if (isNew) { closeSheet(); newPin = d; pinType = d.type; setPinMode(true); return; }   // 次は場所を決める
+    await savePin(d); closeSheet(); toast('保存しました'); };
   if (!isNew) {
     // 移動：書きかけの名前・メモは保存してから動かす
     $('pMove').onclick = async () => { take(); const d = draft; draft = null; await savePin(d); closeSheet(); startMove(d.id); };
     $('pDel').onclick = async () => {
       const id = draft.id, name = p.name; closeSheet(); draft = null;
       if (!await ask(`「${name}」のマークを削除しますか？`, '削除する', 'やめる', 'warn')) return;
-      pins.delete(id); await DB.del('pins', id); drawPins(); toast('削除しました');
+      pins.delete(id); await DB.del('pins', id); drawPins(); showPins(); toast('削除しました');
     };
   }
 }
@@ -1420,6 +1469,17 @@ function pinItem(p) {
       <div style="display:flex;align-items:center;min-width:0"><span class="ie">${p.kind === 'home' ? homeBadge(30) : badge(typeOf(p), 30)}</span><div style="min-width:0"><div class="d">${p.kind === 'home' ? '自宅' : esc(p.name)}</div><div class="m">${p.photos.length ? `写真 ${p.photos.length}　` : ''}${esc(p.memo.split('\n')[0] || '')}</div></div></div>
     </button>`;
 }
+const ICON_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/></svg>';
+// その日のマークの一覧：見た目は種類の一覧と同じ、並びは置いた順。← でその日の記録画面へ（2026-12-24）
+function dayMarksHtml() {
+  const at = p => p.at || +p.id.slice(1) || 0;
+  const sel = [...pins.values()].filter(p => pinDay(p) === dayMarks.d).sort((a, b) => at(a) - at(b));
+  return `<div class="ltHead"><div class="sub2">${dlabel(dayMarks.d)}</div><button class="light" id="dmBack" aria-label="記録画面へ戻る">${ICON_BACK}</button></div>` + (sel.length ? sel.map(pinItem).join('') : '<p class="empty" style="margin-top:20px">登録がありません</p>');
+}
+function openDayMarks(d, from, top = 0) {
+  show('stats'); dayMarks = {d, from}; tabs(); renderStats(); $('pStats').scrollTop = top;
+}
+$('dPins').onclick = () => { if (pinsOn(dayView)) openDayMarks(dayView, listFrom); };
 function pinListHtml() {
   const ps = [...pins.values()];
   if (!ps.length) return '<p class="empty">まだマークがありません</p>';
@@ -1427,7 +1487,7 @@ function pinListHtml() {
     const sel = ps.filter(p => pinKey(p) === listType).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
     const nm = listType === 'home' ? '自宅' : typeOf({type: listType}).name;
     // 種類の名前の行の右端に ← （押すと種類の一覧へ戻る）（2026-12-22）
-    return `<div class="ltHead"><div class="sub2">${esc(nm)}</div><button class="light" id="ltBack" aria-label="種類の一覧へ戻る"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/></svg></button></div>` + (sel.length ? sel.map(pinItem).join('') : '<p class="empty" style="margin-top:20px">登録がありません</p>');
+    return `<div class="ltHead"><div class="sub2">${esc(nm)}</div><button class="light" id="ltBack" aria-label="種類の一覧へ戻る">${ICON_BACK}</button></div>` + (sel.length ? sel.map(pinItem).join('') : '<p class="empty" style="margin-top:20px">登録がありません</p>');
   }
   // 種類の一覧は［マーク］を押した時の選ぶ画面と同じ並び・見た目（件数は出さない）
   return `<div class="tgrid sortG" id="ltGrid">
@@ -1533,7 +1593,7 @@ const kmText = day => {
 const hasDraft = d => getDay(d).lines.some(l => l.draft && l.taps);
 // カレンダーから開いた記録画面の ‹ ›：記録のある（カレンダーに点の付く）いちばん近い前・次の日へ。記録のない日は飛ばす（2026-12-22）
 const nearDay = n => {
-  const a = [...days.keys()].filter(k => n < 0 ? k < dayView : k > dayView && k <= today()).sort();
+  const a = [...recDays()].filter(k => n < 0 ? k < dayView : k > dayView && k <= today()).sort();
   return n < 0 ? a[a.length - 1] : a[0];
 };
 const goDay = n => { flushMemo(); const d = nearDay(n); if (d) openDay(d); };
@@ -1545,6 +1605,13 @@ function navBtns() {
   $('dayPrev').disabled = ng(-1); $('dayNext').disabled = ng(1);
   $('dayPrev').setAttribute('aria-label', ph ? '前の写真' : '前の記録'); $('dayNext').setAttribute('aria-label', ph ? '次の写真' : '次の記録');
 }
+// その日にマークした数（2026-12-24）。マークの日付は最初に置いた日で、名前・メモ・写真・場所を直しても変えない。
+// 置いた時刻は id（'p'＋ミリ秒）から分かる。自宅は at に入れる。前からの自宅だけは時刻が無いので、2026-12-21（本人に確認済み）とする
+const ICON_PIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c-4.2 0-7.3 3.1-7.3 7.1C4.7 15 12 21.5 12 21.5s7.3-6.5 7.3-11.9c0-4-3.1-7.1-7.3-7.1z"/><circle cx="12" cy="9.6" r="2.2"/></svg>';
+const pinDay = p => p.at ? dstr(new Date(p.at)) : /^p\d{13}$/.test(p.id) ? dstr(new Date(+p.id.slice(1))) : p.kind === 'home' ? '2026-12-21' : null;
+const recDays = () => new Set([...days.keys(), ...[...pins.values()].map(pinDay).filter(Boolean)]);   // 記録のある日（ルート・メモ・写真・マークのどれか）
+const pinsOn = d => [...pins.values()].filter(p => pinDay(p) === d).length;
+const showPins = () => { if (view === 'day') $('dPins').innerHTML = ICON_PIN + pinsOn(dayView); };   // 記録画面を開いたままマークを直した・消した時も、数字をすぐ変える
 function openDay(d) {
   flushMemo(); stopPlay();
   if (!listFrom) writeDate = d;
@@ -1554,6 +1621,7 @@ function openDay(d) {
   navBtns();
   const day = getDay(d);
   $('dTitle').textContent = dlabel(d);
+  $('dPins').innerHTML = ICON_PIN + pinsOn(d);
   $('dKm').textContent = kmText(day);
   if (!listFrom) writeDate = d;
   $('memo').value = day.memo;
@@ -1796,8 +1864,22 @@ $('dDel').onclick = async () => {
 // 履歴のマークの一覧から地図を開いた時だけ、左上に ×（元の一覧へ戻る）（2026-12-23）
 let pinBack = null;   // {id: 選んだマーク, type: 見ていた種類, top: 一覧の位置}
 const markSel = () => { for (const [k, m] of marks) m.getElement()?.classList.toggle('sel', !!pinBack && pinBack.id === k); };   // 選んだマークだけオレンジの枠
+let dayMarks = null;   // その日のマークの一覧を出している時 {d: 日付, from: カレンダーから開いた記録画面か}（2026-12-24）
 let listFrom = false, listKind = 'days', listType = null, calMonth = today().slice(0, 7);
+// 一覧のマークをタップ：地図でその場所と詳細を出す。左上の × で元の一覧へ
+function wirePins() {
+  $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const p = pins.get(b.dataset.p), back = {id: p.id, type: listType, day: dayMarks, top: $('pStats').scrollTop}; listFrom = false; show('map');
+    pinBack = back; tabs();
+    setTimeout(() => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17)); openPin(p.id); }, 0);   // 詳細と場所を一緒に見せる（2026-12-23）
+  });
+}
 function renderList() {
+  if (dayMarks) {
+    $('pList').innerHTML = dayMarksHtml(); wirePins();
+    $('dmBack').onclick = () => { const m = dayMarks; listFrom = m.from; openDay(m.d); };
+    return;
+  }
   const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsAll">全ルート</button></div>`;
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
@@ -1810,20 +1892,17 @@ function renderList() {
     $('pList').querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { listType = b.dataset.lt; renderList(); });
     if ($('ltGrid')) sortable($('ltGrid'));
     if ($('ltBack')) $('ltBack').onclick = () => { listType = null; renderList(); };
-    $('pList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-      const p = pins.get(b.dataset.p), back = {id: p.id, type: listType, top: $('pStats').scrollTop}; listFrom = false; show('map');
-      pinBack = back; tabs();
-      setTimeout(() => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17)); }, 0);   // 詳細は開かず、場所だけ見せる。詳細はマークをタップ（2026-12-23）
-    });
+    wirePins();
     wireSeg(); return;
   }
   // カレンダー：今日に印、記録のある日に点。日をタップするとその日の詳細
   const [cy, cm] = calMonth.split('-').map(Number), first = new Date(cy, cm - 1, 1), nd = new Date(cy, cm, 0).getDate(), t = today();
+  const rec = recDays();   // マークだけの日にも点（2026-12-24）
   let cells = '日月火水木金土'.split('').map(w => `<div class="w">${w}</div>`).join('');
   for (let i = 0; i < first.getDay(); i++) cells += '<div></div>';
   for (let d = 1; d <= nd; d++) {
-    const ds = `${cy}-${pad(cm)}-${pad(d)}`, dy = days.get(ds);
-    cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${dy ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
+    const ds = `${cy}-${pad(cm)}-${pad(d)}`;
+    cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${rec.has(ds) ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
   }
   const isNow = calMonth >= t.slice(0, 7);
   $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><p class="calN">オレンジの点は記録のある日です</p>`;
@@ -1858,6 +1937,7 @@ $('dayBack').onclick = () => {
   if (phIdx !== null) { clearPhotoMap(); photoMapUI(); fitDay(getDay(dayView)); return; }   // 写真の場所 → 記録画面
   if (pinBack) {
     const b = pinBack; if (moving) $('done').click();
+    if (b.day) { openDayMarks(b.day.d, b.day.from, b.top); return; }
     show('stats'); listKind = 'pins'; listType = b.type; renderStats(); $('pStats').scrollTop = b.top; return;
   }
   if (allView || !painting) { show('stats'); return; }
@@ -1910,12 +1990,13 @@ function tabs() {
   $('dayBack').classList.toggle('on', allView || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
   $('dayNav').classList.toggle('on', view === 'day' && (listFrom || phIdx !== null));
   $('tMap').classList.toggle('on', view === 'map' && !painting && !allView && !pinBack);
-  $('tList').classList.toggle('on', dayCtx && !listFrom);
-  $('tStats').classList.toggle('on', view === 'stats' || (dayCtx && listFrom) || allView || !!pinBack);
+  const dm = dayMarks || (pinBack && pinBack.day), dmRec = !!dm && !dm.from;   // 今日の記録画面から開いた一覧の間は「記録」のまま
+  $('tList').classList.toggle('on', (dayCtx && !listFrom) || dmRec);
+  $('tStats').classList.toggle('on', !dmRec && (view === 'stats' || (dayCtx && listFrom) || allView || !!pinBack));
   $('tGuide').classList.toggle('on', view === 'guide');
 }
 function show(v) {
-  flushMemo(); stopPlay(); clearPhotoMap(); pinBack = null;
+  flushMemo(); stopPlay(); clearPhotoMap(); pinBack = null; dayMarks = null;
   view = v;
   if (v !== 'map') setPinMode(false);
   if (allView) { allView = false; $('banner').classList.remove('on'); }
