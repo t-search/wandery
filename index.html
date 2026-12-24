@@ -143,7 +143,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #sheet:has(#pOk) .box{box-shadow:0 -3px 14px rgba(0,0,0,.28)}
 #sheet .box{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 #sheet p{margin:0 0 12px;font-size:17px}
-#viewer{position:fixed;inset:0;background:#000;z-index:1990;display:none;flex-direction:column}
+#viewer{position:fixed;inset:0;background:#000;z-index:2050;display:none;flex-direction:column}
 #viewer.open{display:flex}
 /* 写真を横に並べ、スワイプで1枚ずつ移る。下に ×（閉じる）とゴミ箱（削除）（2026-12-22） */
 #vList{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -172,10 +172,12 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #aimRow.on{display:block}
 #aimRow p{margin:0 0 12px;font-size:17px}
 /* 「写真」アプリへ渡す準備に時間がかかった時の確認（2026-12-24） */
-#phSave{position:fixed;inset:0;z-index:2100;display:none;align-items:flex-end;background:rgba(0,0,0,.45)}
-#phSave.on{display:flex}
-#phSave>div{width:100%;background:#fff;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
-#phSave p{margin:0 0 12px;font-size:17px}
+#phSave,#vAsk{position:fixed;inset:0;z-index:2100;display:none;align-items:flex-end;background:rgba(0,0,0,.45)}
+#phSave.on,#vAsk.on{display:flex}
+#phSave>div,#vAsk>div{width:100%;background:#fff;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+#phSave p,#vAsk p{margin:0 0 12px;font-size:17px}
+#vAsk small{display:block;margin-top:3px;font-size:13px;color:var(--sub)}
+#vAsk button{padding:0 4px;white-space:nowrap}
 /* カレンダーから開いた記録画面だけ、地図の左上に［閉じる］（押すとカレンダーへ）（2026-12-21） */
 #dayBack{position:absolute;top:10px;left:10px;z-index:960;display:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:var(--g);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);place-items:center}
 #dayBack.on{display:grid}
@@ -236,8 +238,8 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .moving .pinH,.moving .pinP,.moving .pinS{outline:3px solid var(--o);outline-offset:2px}
 #sheet input[type=text]{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 #sheet textarea{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:70px;resize:vertical}
-/* マークの詳細：マークした日は、写真の下の右端に小さく薄く（2026-12-24） */
-#sheet .pday{text-align:right;font-size:11px;line-height:1;color:#a9b0ac;margin:-2px 2px 8px;font-variant-numeric:tabular-nums}
+/* マークの詳細：マークした日は、右下に小さく薄く（2026-12-24） */
+#sheet .pday{text-align:right;font-size:11px;line-height:1;color:#a9b0ac;margin:6px 2px 10px;font-variant-numeric:tabular-nums}
 #sheet h3{margin:0 0 6px;font-size:18px}
 #sheet .pm{white-space:pre-wrap;margin:0 0 8px;color:var(--ink)}
 #sheet .box{max-height:85vh;overflow-y:auto}
@@ -249,13 +251,25 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .seg button{flex:1;min-height:40px;background:#eef1ee;color:var(--sub)}
 .seg button.on{background:var(--g);color:#fff;font-weight:700}
 /* 写真の一覧（2026-12-24） */
-#gSel{min-height:36px;height:36px;padding:0 14px;flex:none;font-size:15px}
-#gAll{display:none;min-height:36px;height:36px;padding:0 14px;flex:none;font-size:15px;margin-left:auto}
-.gSelOn #gAll{display:block}
+.gTop{position:relative;display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.gTop button{min-height:38px;height:38px;padding:0 10px;flex:none;font-size:14px;white-space:nowrap}
+#gName{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;background:none;color:var(--ink);font-size:16px;font-weight:700;padding:0 2px;text-align:left}
+#gName span{overflow:hidden;text-overflow:ellipsis}
+#gName i{flex:none;font-style:normal;font-size:13px;font-weight:400;color:var(--sub);font-variant-numeric:tabular-nums}
+#gName svg{flex:none;color:var(--sub)}
+.gTop h3{flex:1;margin:0;font-size:16px}
+/* ［すべて］を押すと、その下に出るアルバムの一覧 */
+#gList{position:absolute;left:0;top:44px;z-index:20;min-width:210px;max-width:100%;max-height:min(340px,55vh);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
+#gList button{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:46px;height:auto;padding:8px 14px;border-radius:0;background:none;color:var(--ink);font-size:16px;text-align:left;white-space:normal}
+#gList button+button{border-top:1px solid var(--line)}
+#gList button.on{color:var(--g);font-weight:700}
+#gList i{flex:none;font-style:normal;font-size:14px;font-weight:400;color:var(--sub);font-variant-numeric:tabular-nums}
+#gShade{position:fixed;inset:0;z-index:19}
+#alName{width:100%;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:10px;background:#fff}
 .gGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .gGrid button{position:relative;min-height:0;aspect-ratio:1;padding:0;border-radius:8px;overflow:hidden;background:#e3e7e4}
 .gGrid img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.gSelOn .gGrid button.sv::before{content:'保存済み';position:absolute;z-index:1;left:0;right:0;bottom:0;padding:2px 0;background:rgba(20,40,60,.62);color:#fff;font-size:10px;font-weight:600;line-height:1.2;text-align:center}
+.gSaveOn .gGrid button.sv::before{content:'保存済み';position:absolute;z-index:1;left:0;right:0;bottom:0;padding:2px 0;background:rgba(20,40,60,.62);color:#fff;font-size:10px;font-weight:600;line-height:1.2;text-align:center}
 .gSelOn .gGrid button::after{content:'';position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);box-shadow:0 0 2px rgba(0,0,0,.5);box-sizing:border-box}
 .gSelOn .gGrid button.on::after{content:'✓';background:var(--o);color:#fff;font-size:13px;font-weight:700;line-height:16px;text-align:center}
 .gGrid button.on img{opacity:.7}
@@ -331,6 +345,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <div id="sheet"><div class="box" id="sheetBox"></div></div>
 <div id="viewer"><div id="vList"></div><div class="row"><button class="light" id="vClose" aria-label="閉じる"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="light" id="vMap">地図</button><button class="warn" id="vDel" aria-label="この写真を削除"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></svg></button></div></div>
 <div id="phSave"><div><p id="phMsg"></p><div class="row"><button class="go" id="phYes">保存する</button><button class="light" id="phNo">やめる</button></div></div></div>
+<div id="vAsk"><div></div></div>
 <div id="toast"></div>
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <input type="file" id="restoreIn" accept=".json,application/json" hidden>
@@ -338,7 +353,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.24h';
+const VER = '2026.12.24j';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -349,7 +364,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const DB = (() => {
   let p;
   const open = () => p || (p = new Promise((res, rej) => {
-    const r = indexedDB.open('wandery', 5);
+    const r = indexedDB.open('wandery', 6);
     r.onupgradeneeded = () => {
       const d = r.result, has = n => d.objectStoreNames.contains(n);
       if (!has('segs')) d.createObjectStore('segs', {keyPath: 'id'});   // 塗った道のかたち
@@ -358,6 +373,7 @@ const DB = (() => {
       if (!has('types')) d.createObjectStore('types', {keyPath: 'id'}); // 自分で作った印の種類
       if (!has('photos')) d.createObjectStore('photos', {keyPath: 'id'}); // 写真 {id, src}。日とマークの photos には id だけを入れ、見る時に読む（2026-12-24）
       if (!has('thumbs')) d.createObjectStore('thumbs', {keyPath: 'id'}); // 写真の一覧で使う小さな写真 {id, t, saved}。saved は「写真」アプリに保存した時刻
+      if (!has('albums')) d.createObjectStore('albums', {keyPath: 'id'}); // アルバム {id, name, photos: [写真の id]}（2026-12-24）
     };
     r.onblocked = () => toast('ほかで開いている Wandery を閉じてください');
     r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); };
@@ -1262,6 +1278,7 @@ const BASE_TYPES = [
   {id: 'factory', name: '工場', icon: 'factory', color: '#495057'}
 ];
 const OTHER = {id: 'other', name: 'その他', icon: 'pin', color: '#868e96'};
+const albums = new Map();   // アルバム id → {id, name, photos}。写真そのものは日・マークの側にあり、ここは id の並びだけ
 const ctypes = new Map();   // 自分で作った種類 id → {id, name, icon, color}（古いものは emoji）
 const allTypes = () => [...BASE_TYPES, ...ctypes.values(), OTHER];
 // 種類の並び順（自宅も含む）。履歴の［マーク］で長押しして並べ替えたもの。地図でマークを選ぶ画面も同じ並び（2026-12-22）
@@ -1514,11 +1531,9 @@ function editPin(p, isNew) {
     <div class="tnow">${isHome ? homeBadge(30) : badge(t, 30)}${isHome ? '自宅' : esc(t.name)}${isNew ? '' : '<button class="light" id="pMove">移動</button><button class="warn" id="pDel">削除</button>'}</div>
     ${isHome ? '' : `<input type="text" id="pName" placeholder="名前（なければ「${esc(t.name)}」）" value="${esc(draft.name)}">`}
     <textarea id="pMemo" placeholder="メモ">${esc(draft.memo)}</textarea>
-    <div class="photos" id="pPhotos"></div>
     ${!isNew && pinDay(p) ? `<div class="pday">${pinDay(p).replaceAll('-', '/')}</div>` : ''}
     <div class="row"><button class="go" id="pOk">${isNew ? '場所を選ぶ' : '保存'}</button><button class="light" id="pNo">${isNew ? 'やめる' : '閉じる'}</button></div>`;
   $('sheet').classList.add('open');
-  drawDraftPhotos();
   const take = () => { if (!isHome) draft.name = $('pName').value.trim() || typeOf(draft).name; draft.memo = $('pMemo').value; };
   $('pNo').onclick = () => { draft = null; closeSheet(); };
   $('pOk').onclick = async () => { take(); const d = draft; draft = null;
@@ -1534,16 +1549,7 @@ function editPin(p, isNew) {
     };
   }
 }
-function drawDraftPhotos() {
-  $('pPhotos').innerHTML = draft.photos.map((ph, i) => `<img ${phImg(ph)} data-i="${i}" alt="">`).join('') + '<button class="add" id="pAdd" aria-label="写真を追加">' + CAM + '</button>';
-  $('pPhotos').querySelectorAll('img').forEach(im => im.onclick = async () => {
-    if (await askInline('この写真を外しますか？')) { draft.photos.splice(+im.dataset.i, 1); drawDraftPhotos(); }
-  });
-  $('pAdd').onclick = () => $('photoIn').click();
-  fillPhotos($('pPhotos'));
-}
-function askInline(msg) { return Promise.resolve(window.confirm ? confirm(msg) : true); }
-
+// マークの詳細から写真を付ける機能は 2026-12-24 にやめた（写真は日の記録へ。前に付けた分があれば、データは残り［履歴］→［写真］に出る）
 function openPin(id) {
   const p = pins.get(id); if (!p) return;
   setPinMode(false);   // ルートを描いている途中でも、描画中のままマークを開く
@@ -1715,11 +1721,11 @@ const nearDay = n => {
   return n < 0 ? a[a.length - 1] : a[0];
 };
 const goDay = n => { flushMemo(); const d = nearDay(n); if (d) openDay(d); };
-const goNav = n => { if (phIdx === null) { goDay(n); return; } const i = nearPhoto(n); if (i !== null) showPhotoMap(i); };
+const goNav = n => { if (gMap) { const j = nearG(n); if (j !== null) showG(j); return; } if (phIdx === null) { goDay(n); return; } const i = nearPhoto(n); if (i !== null) showPhotoMap(i); };
 $('dayPrev').onclick = () => goNav(-1);
 $('dayNext').onclick = () => goNav(1);
 function navBtns() {
-  const ph = phIdx !== null, ng = n => ph ? nearPhoto(n) === null : !nearDay(n);
+  const ph = phIdx !== null || !!gMap, ng = n => gMap ? nearG(n) === null : ph ? nearPhoto(n) === null : !nearDay(n);
   $('dayPrev').disabled = ng(-1); $('dayNext').disabled = ng(1);
   $('dayPrev').setAttribute('aria-label', ph ? '前の写真' : '前の記録'); $('dayNext').setAttribute('aria-label', ph ? '次の写真' : '次の記録');
 }
@@ -1894,11 +1900,6 @@ function shareFiles(files, msg, done) {
 const photoLayer = L.layerGroup().addTo(map);
 $('photoIn').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
-  if (draft) {
-    const dr = draft;   // 待っている間に別のマークへ移っても、元のマークに入れる
-    for (const f of files) { try { dr.photos.push(await addPhoto(await shrink(f))); } catch (err) { toast('読み込めない写真がありました'); } }
-    if (draft === dr) drawDraftPhotos(); return;
-  }
   const day = getDay(dayView || curDate);   // ルート画面からはその日の記録へ
   const fresh = [];   // いま撮った写真（場所は保存のあとで付ける）
   for (const f of files) {
@@ -1919,10 +1920,11 @@ $('photoIn').onchange = async e => {
   }
 };
 const vNow = () => Math.round($('vList').scrollLeft / $('vList').clientWidth);   // いま見えている写真の番号
-let vObs = null, vAlt = null;   // 写真の一覧から開いた時の写真（× だけで、［地図］とゴミ箱は出さない）
-const vBtn = () => $('vMap').classList.toggle('on', !vAlt && !!(getDay(dayView).locs || [])[vNow()]);   // 場所の分かる写真だけ［地図］を出す
+let vObs = null, vAlt = null;   // 写真の一覧から開いた時の写真 [{p, ll}]（記録画面からの時は null）
+const vBtn = () => $('vMap').classList.toggle('on', !!(vAlt ? (vAlt[vNow()] || {}).ll : (getDay(dayView).locs || [])[vNow()]));   // 場所の分かる写真だけ［地図］を出す
 $('vList').onscroll = () => { if ($('viewer').classList.contains('open')) vBtn(); };
 $('vMap').onclick = () => {
+  if (vAlt) { openGMap(vAlt, vNow()); return; }
   const ll = (getDay(dayView).locs || [])[vNow()]; if (!ll) return;
   const i = vNow(); closeViewer(); showPhotoMap(i);
 };
@@ -1930,17 +1932,29 @@ $('vMap').onclick = () => {
 // 写真の場所を出している間は、左上に ×（記録画面に戻る）、上に ‹ ›（その日の、場所の分かる前・次の写真へ）（2026-12-23）
 let phIdx = null;   // いま場所を出している写真の番号
 const nearPhoto = n => { const a = getDay(dayView).locs || []; for (let i = phIdx + n; i >= 0 && i < getDay(dayView).photos.length; i += n) if (a[i]) return i; return null; };
-function clearPhotoMap() { photoLayer.clearLayers(); phIdx = null; }
+const photoMark = ll => L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="phMk">${CAM}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]}), interactive: false, zIndexOffset: 2000}).addTo(photoLayer);
+function clearPhotoMap() { photoLayer.clearLayers(); phIdx = null; gMap = null; }
 function photoMapUI() { $('pDay').classList.toggle('hide', view !== 'day' || phIdx !== null); hdr(); tabs(); navBtns(); map.invalidateSize(); }
 function showPhotoMap(i) {
   stopPlay(); photoLayer.clearLayers(); phIdx = i;
   const ll = getDay(dayView).locs[i];
-  L.marker(ll, {icon: L.divIcon({className: '', html: `<div class="phMk">${CAM}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]}), interactive: false, zIndexOffset: 2000}).addTo(photoLayer);
+  photoMark(ll);
   photoMapUI(); map.setView(ll, 17);
 }
+// 写真の一覧から開いた時の［地図］：地図だけの画面に写真の場所。左上の × で写真の一覧（元の位置）へ、上の ‹ › で場所の分かる前・次の写真へ（2026-12-24）
+let gMap = null;   // {list, i, top：一覧で見ていた位置}
+const nearG = n => { for (let i = gMap.i + n; i >= 0 && i < gMap.list.length; i += n) if (gMap.list[i].ll) return i; return null; };
+function openGMap(list, i) {
+  if (!list[i] || !list[i].ll) return;
+  const top = $('pStats').scrollTop; closeViewer(); listFrom = false; show('map');
+  gMap = {list, i, top}; hdr(); tabs(); setTimeout(() => { if (gMap) showG(i); }, 0);
+}
+function showG(i) {
+  gMap.i = i; photoLayer.clearLayers(); photoMark(gMap.list[i].ll); navBtns(); map.setView(gMap.list[i].ll, 17);
+}
 function openViewer(i, list = null) {
-  vAlt = list; $('vDel').style.visibility = list ? 'hidden' : '';
-  $('vList').innerHTML = (list || getDay(dayView).photos).map(p => `<img ${phImg(p)} alt="">`).join('');
+  vAlt = list;
+  $('vList').innerHTML = (list ? list.map(x => x.p) : getDay(dayView).photos).map(p => `<img ${phImg(p)} alt="">`).join('');
   $('viewer').classList.add('open');
   $('vList').scrollLeft = i * $('vList').clientWidth; vBtn();
   if (!list) { fillPhotos($('vList')); return; }
@@ -1954,10 +1968,34 @@ function openViewer(i, list = null) {
 }
 function closeViewer() { $('viewer').classList.remove('open'); $('vList').innerHTML = ''; vAlt = null; }
 $('vClose').onclick = closeViewer;
+// 大きく見る画面の確認（大きく見る画面より手前に出す）。btns：[文字, 返す値, 色]
+function askTop(html, btns) {
+  const box = $('vAsk').firstChild;
+  box.innerHTML = `<p>${html}</p><div class="row">${btns.map(([t, , c], i) => `<button class="${c}" data-k="${i}">${t}</button>`).join('')}</div>`;
+  $('vAsk').classList.add('on');
+  return new Promise(res => box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { $('vAsk').classList.remove('on'); res(btns[+b.dataset.k][1]); }));
+}
+// 消した写真を、入っていたアルバムからも外す
+async function dropFromAlbums(p) { for (const a of albums.values()) if (a.photos.includes(p)) { a.photos = a.photos.filter(x => x !== p); await DB.put('albums', a); } }
+// 写真そのものを、入っている日かマークから消す
+async function removePhoto(p) {
+  for (const day of days.values()) { const i = day.photos.indexOf(p); if (i >= 0) { locsOf(day).splice(i, 1); day.photos.splice(i, 1); await saveDay(day); } }
+  for (const n of [...pins.values()]) if ((n.photos || []).includes(p)) { n.photos = n.photos.filter(x => x !== p); await savePin(n); }
+  await dropFromAlbums(p);
+}
 $('vDel').onclick = async () => {
-  if (!await ask('この写真を削除しますか？', '削除する', 'やめる', 'warn')) return;
-  const idx = vNow(), day = getDay(dayView);
-  locsOf(day).splice(idx, 1); day.photos.splice(idx, 1); const was = phIdx !== null; clearPhotoMap(); await saveDay(day);
+  const idx = vNow(), alb = vAlt ? albums.get(gAlb) : null, p = vAlt && vAlt[idx].p;
+  // アルバムの中の時だけ、アルバムから外すのか、写真そのものを消すのかを選ぶ（2026-12-24）
+  const a = alb ? await askTop('どこから削除しますか？<small>［すべてから］は元に戻せません</small>', [['アルバムから', 'album', 'go'], ['すべてから', 'all', 'warn'], ['やめる', null, 'light']])
+    : await askTop('この写真を削除しますか？', [['削除する', 'all', 'warn'], ['やめる', null, 'light']]);
+  if (!a) return;
+  if (vAlt) {
+    if (a === 'album') { alb.photos = alb.photos.filter(x => x !== p); await DB.put('albums', alb); } else await removePhoto(p);
+    const top = $('pStats').scrollTop; closeViewer(); renderList(); $('pStats').scrollTop = top;
+    toast(a === 'album' ? 'アルバムから外しました' : '削除しました'); return;
+  }
+  const day = getDay(dayView), q = day.photos[idx];
+  locsOf(day).splice(idx, 1); day.photos.splice(idx, 1); const was = phIdx !== null; clearPhotoMap(); await saveDay(day); await dropFromAlbums(q);
   closeViewer(); drawPhotos(); if (was) { photoMapUI(); fitDay(day); }
 };
 let writeDate = null;   // 記録タブで最後に開いた日（起動のたびに今日から）
@@ -1966,7 +2004,7 @@ let writeDate = null;   // 記録タブで最後に開いた日（起動のた�
 // マークは地図タブだけで置く（2026-12-21）。ルートを描いている途中でも、地図タブへ移って置き、記録タブで続きに戻る
 function hdr() {
   const rec = !allView && phIdx === null && (view === 'day' || (view === 'map' && painting));
-  $('hMark').classList.toggle('hide', !(view === 'map' && !painting && !allView));
+  $('hMark').classList.toggle('hide', !(view === 'map' && !painting && !allView && !gMap));
   if (rec && pinMode) setPinMode(false);
   ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
   $('hRoute').classList.toggle('on', painting);
@@ -2025,8 +2063,8 @@ function renderList() {
     return;
   }
   const segBar = `<div class="seg"><button id="lsDays" class="${listKind === 'days' ? 'on' : ''}">カレンダー</button><button id="lsPins" class="${listKind === 'pins' ? 'on' : ''}">マーク</button><button id="lsPhotos" class="${listKind === 'photos' ? 'on' : ''}">写真</button></div>`;
-  if (listKind !== 'photos') gSel = null;
-  if (listKind === 'photos') { renderPhotos(segBar); wireSeg(); return; }
+  if (listKind !== 'photos') gSel = gEdit = null;
+  if (listKind === 'photos') { renderPhotos(segBar); if (!gEdit) wireSeg(); return; }
   if (listKind === 'pins') {
     const cts = [...ctypes.values()];
     // カスタムマークの一覧・作るボタン（見出しはなし・2026-12-22）は、種類ボタンが並ぶ最初の画面だけ（種類を選んだ後の一覧には出さない）（2026-12-21）。作ったものは［＋ カスタムマークを作る］の下に並べる（2026-12-22）
@@ -2063,38 +2101,97 @@ let gSel = null;   // 選んでいる写真の番号（選択中でなければ 
 let gObs = null;
 function allPhotos() {
   const a = [];
-  for (const d of days.values()) d.photos.forEach((p, i) => a.push({p, d: d.date, loc: (d.locs || [])[i] || null}));
-  for (const n of pins.values()) for (const p of n.photos || []) a.push({p, d: pinDay(n) || '', loc: null});
+  for (const d of days.values()) d.photos.forEach((p, i) => a.push({p, d: d.date, loc: (d.locs || [])[i] || null, ll: (d.locs || [])[i] || null}));
+  for (const n of pins.values()) for (const p of n.photos || []) a.push({p, d: pinDay(n) || '', loc: null, ll: [n.lat, n.lng]});   // ll は［地図］で見せる場所。マークの写真は、そのマークの場所
   return a.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : 0);
 }
+/* アルバム（2026-12-24）：写真を名前を付けて仕分ける。［すべて］もアルバムの一つで、最初はこれ。1枚を何冊に入れてもよく、［すべて］からは無くならない。
+   上の1列：アルバムの名前（押すと下に一覧）／［＋アルバム］（アルバムの中では［編集］）／［「写真」に保存］。作るのも直すのも、名前と写真を選んで［登録］の同じ画面 */
+let gAlb = null;    // 見ているアルバムの id（null は［すべて］）
+let gEdit = null;   // 作っている・直しているアルバム {a: 直す時のアルバム, name, sel: 選んだ写真の id}
+const inAlbum = (a, every) => { const set = new Set(a.photos); return every.filter(x => set.has(x.p)); };
+const gridHtml = list => `<div class="gGrid">${list.map((x, i) => `<button data-g="${i}" aria-label="写真"></button>`).join('')}</div>`;
+// 見えた所だけ、1枚ずつ小さな写真を出す
+function fillGrid(box, list) {
+  if (gObs) gObs.disconnect();
+  let q = Promise.resolve();
+  gObs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    gObs.unobserve(e.target);
+    q = q.then(async () => { if (!e.target.isConnected) return; const x = await getThumb(list[+e.target.dataset.g].p); if (x) { e.target.innerHTML = `<img src="${x.t}" alt="">`; e.target.classList.toggle('sv', !!x.saved); } }).catch(() => {});
+  }), {root: $('pStats'), rootMargin: '400px'});
+  box.querySelectorAll('[data-g]').forEach(b => gObs.observe(b));
+}
+// 写真が少なくても［保存］［登録］の帯は一番下に
+const boxTall = on => { $('gBox').style.minHeight = on ? `${$('pStats').clientHeight - ($('gBox').getBoundingClientRect().top - $('pStats').getBoundingClientRect().top + $('pStats').scrollTop)}px` : ''; };
+function renderAlbumEdit() {
+  const every = allPhotos().filter(x => !isRaw(x.p)), box = $('pList'), E = gEdit;
+  box.innerHTML = `<div id="gBox" class="gSelOn"><div class="gTop"><h3>${E.a ? 'アルバムの編集' : '新しいアルバム'}</h3>${E.a ? '<button class="warn" id="alDel">削除</button>' : ''}<button class="light" id="alNo">やめる</button></div>` +
+    `<input type="text" id="alName" placeholder="名前（例：史跡）" value="${esc(E.name)}">` + gridHtml(every) + '<div id="gBar"><span></span><button class="go" id="alOk">登録</button></div></div>';
+  const upd = () => {
+    box.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', E.sel.has(every[+b.dataset.g].p)));
+    $('gBar').firstChild.textContent = E.sel.size ? `${E.sel.size}枚` : '写真を選んでください'; $('alOk').disabled = !E.a && !E.sel.size;
+  };
+  const end = () => { gEdit = null; renderList(); $('pStats').scrollTop = 0; };
+  $('alName').oninput = () => { E.name = $('alName').value; };
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const p = every[+b.dataset.g].p; if (!E.sel.delete(p)) E.sel.add(p); upd(); });
+  $('alNo').onclick = end;
+  $('alOk').onclick = async () => {
+    const name = E.name.trim(); if (!name) { toast('名前を入れてください'); $('pStats').scrollTop = 0; $('alName').focus(); return; }
+    const x = E.a || {id: 'a' + Date.now()}; x.name = name; x.photos = every.map(y => y.p).filter(p => E.sel.has(p));
+    albums.set(x.id, x); await DB.put('albums', x); end(); toast('登録しました');
+  };
+  if (E.a) $('alDel').onclick = async () => {
+    if (!await ask(`アルバム「${E.a.name}」を削除しますか？ 写真は残ります。`, '削除する', 'やめる', 'warn')) return;
+    albums.delete(E.a.id); await DB.del('albums', E.a.id); gAlb = null; end(); toast('削除しました');
+  };
+  upd(); boxTall(true); fillGrid(box, every); $('pStats').scrollTop = 0;
+}
 function renderPhotos(segBar) {
-  const all = allPhotos(), box = $('pList');
-  if (!all.length) { box.innerHTML = segBar + '<p class="empty">まだ写真がありません</p>'; return; }
-  box.innerHTML = segBar + `<div id="gBox"><div class="ltHead"><div class="sub2">すべて<span class="cnt">${all.length}枚</span></div><button class="light" id="gAll">全部</button><button class="light" id="gSel">「写真」に保存</button></div>` +
-    `<div class="gGrid">${all.map((x, i) => `<button data-g="${i}" aria-label="写真"></button>`).join('')}</div>` +
-    '<div id="gBar"><span></span><button class="go" id="gSave">保存</button></div></div>';
+  if (gEdit) { renderAlbumEdit(); return; }
+  const every = allPhotos(), box = $('pList');
+  if (!every.length) { box.innerHTML = segBar + '<p class="empty">まだ写真がありません</p>'; return; }
+  const alb = albums.get(gAlb) || null, all = alb ? inAlbum(alb, every) : every;
+  if (!alb) gAlb = null;
+  box.innerHTML = segBar + '<div id="gBox"><div class="gTop"></div>' + (all.length ? gridHtml(all) : '<p class="empty">写真がありません</p>') + '<div id="gBar"><span></span><button class="go" id="gSave">保存</button></div></div>';
+  const top = box.querySelector('.gTop');
   const cell = i => box.querySelector(`[data-g="${i}"]`), files = new Map();   // files：選んだ写真を先に用意しておく（押してすぐメニューを出すため）
   const time = x => { const t = +x.p.slice(1).split('-')[0]; return !isRaw(x.p) && dstr(new Date(t)) === x.d ? t : x.d ? +dparse(x.d) + 43200000 : Date.now(); };   // 入れた日がその日でなければ、その日の昼とする
   const make = async i => { if (files.has(i)) return; const x = all[i], src = await getPhoto(x.p); if (src) files.set(i, photoFile(src, `wandery_${x.d.replaceAll('-', '')}_${pad(i + 1)}.jpg`, time(x), x.loc)); };
+  const name = `<span>${alb ? esc(alb.name) : 'すべて'}</span><i>${all.length}枚</i>`;
   const upd = () => {
-    $('gBox').classList.toggle('gSelOn', !!gSel); $('gBox').style.minHeight = gSel ? `${$('pStats').clientHeight - ($('gBox').getBoundingClientRect().top - $('pStats').getBoundingClientRect().top + $('pStats').scrollTop)}px` : '';   // 写真が少なくても［保存］の帯は一番下に
-    $('gSel').textContent = gSel ? 'やめる' : '「写真」に保存';
+    $('gBox').classList.toggle('gSelOn', !!gSel); $('gBox').classList.toggle('gSaveOn', !!gSel); boxTall(!!gSel);
+    if (gSel) {
+      top.innerHTML = '<h3>「写真」に保存</h3><button class="light" id="gAll">全部</button><button class="light" id="gStop">やめる</button>';
+      // ［全部］は、保存済みも含めて全部選ぶ（「写真」アプリの中の様子は分からないので、余計な判断はしない）。もう一度押すと全部外す（2026-12-24）
+      $('gAll').onclick = () => { const on = gSel.size < all.length; all.forEach((x, i) => pick(i, on)); upd(); if (on) ready(picked()); };
+      $('gStop').onclick = () => { gSel = null; files.clear(); upd(); };
+    } else {
+      top.innerHTML = `<button id="gName" aria-label="アルバムを選ぶ">${name}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button><button class="light" id="gNew">${alb ? '編集' : '＋アルバム'}</button><button class="light" id="gSel">「写真」に保存</button>`;
+      $('gName').onclick = openList;
+      $('gNew').onclick = () => { gEdit = {a: alb, name: alb ? alb.name : '', sel: new Set(alb ? all.map(x => x.p) : [])}; renderList(); };
+      $('gSel').disabled = !all.length; $('gSel').onclick = () => { gSel = new Set(); files.clear(); upd(); };
+    }
     box.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', !!gSel && gSel.has(+b.dataset.g)));
     $('gBar').firstChild.textContent = gSel && gSel.size ? `${gSel.size}枚` : '写真を選んでください'; $('gSave').disabled = !gSel || !gSel.size;
   };
+  function openList() {
+    if ($('gList')) { closeList(); return; }
+    top.insertAdjacentHTML('beforeend', `<div id="gShade"></div><div id="gList"><button data-al="" class="${alb ? '' : 'on'}">すべて<i>${every.length}枚</i></button>${[...albums.values()].map(a => `<button data-al="${esc(a.id)}" class="${a === alb ? 'on' : ''}">${esc(a.name)}<i>${inAlbum(a, every).length}枚</i></button>`).join('')}</div>`);
+    $('gShade').onclick = closeList;
+    $('gList').querySelectorAll('button').forEach(b => b.onclick = () => { gAlb = b.dataset.al || null; renderList(); $('pStats').scrollTop = 0; });
+  }
+  const closeList = () => { $('gList').remove(); $('gShade').remove(); };
   const PART = 50;   // 一度に渡す枚数（多すぎると失敗しやすいので、分けて順番に渡す）
   const ready = async is => { for (const i of is.slice(0, PART)) if (!gSel || gSel.has(i)) await make(i); };
   const picked = () => [...gSel].sort((a, b) => a - b);
   const pick = (i, on) => { if (on) gSel.add(i); else { gSel.delete(i); files.delete(i); } };
   gSel = null; upd();
-  $('gSel').onclick = () => { gSel = gSel ? null : new Set(); files.clear(); upd(); };
   box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
     const i = +b.dataset.g;
     if (gSel) { pick(i, !gSel.has(i)); upd(); ready(picked()); return; }
-    openViewer(i, all.map(x => x.p));
+    openViewer(i, all);
   });
-  // ［全部］は、保存済みも含めて全部選ぶ（「写真」アプリの中の様子は分からないので、余計な判断はしない）。もう一度押すと全部外す（2026-12-24）
-  $('gAll').onclick = () => { const on = gSel.size < all.length; all.forEach((x, i) => pick(i, on)); upd(); if (on) ready(picked()); };
   const finish = () => { if ($('gBox') && gSel) { gSel = null; files.clear(); upd(); } };   // 「保存済み」は選んでいる間だけ出す
   const send = async is => {
     const now = is.slice(0, PART), rest = is.slice(PART);
@@ -2111,20 +2208,12 @@ function renderPhotos(segBar) {
     if (!ok) toast('この端末では保存できません');
   };
   $('gSave').onclick = () => send(picked());
-  // 見えた所だけ、1枚ずつ小さな写真を出す
-  if (gObs) gObs.disconnect();
-  let q = Promise.resolve();
-  gObs = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    gObs.unobserve(e.target);
-    q = q.then(async () => { if (!e.target.isConnected) return; const x = await getThumb(all[+e.target.dataset.g].p); if (x) { e.target.innerHTML = `<img src="${x.t}" alt="">`; e.target.classList.toggle('sv', !!x.saved); } }).catch(() => {});
-  }), {root: $('pStats'), rootMargin: '400px'});
-  box.querySelectorAll('[data-g]').forEach(b => gObs.observe(b));
+  fillGrid(box, all);
 }
 function wireSeg() {
   $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
   $('lsPins').onclick = () => { listKind = 'pins'; listType = null; renderList(); };
-  $('lsPhotos').onclick = () => { listKind = 'photos'; listType = null; renderList(); };
+  $('lsPhotos').onclick = () => { listKind = 'photos'; listType = null; gAlb = gEdit = null; renderList(); };
   if ($('lsAll')) $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（左上の × で履歴のカレンダーに戻る）
 }
 
@@ -2145,6 +2234,7 @@ function showAll() {
 }
 // 左上の ×：ルート画面では記録画面へ（描きかけは残る）、履歴から開いた記録画面と全ルートではカレンダーへ（2026-12-22）
 $('dayBack').onclick = () => {
+  if (gMap) { const t = gMap.top; show('stats'); listKind = 'photos'; renderStats(); $('pStats').scrollTop = t; return; }   // 写真の場所 → 写真の一覧
   if (phIdx !== null) { clearPhotoMap(); photoMapUI(); fitDay(getDay(dayView)); return; }   // 写真の場所 → 記録画面
   if (pinBack) {
     const b = pinBack; if (moving) $('done').click();
@@ -2158,7 +2248,7 @@ $('dayBack').onclick = () => {
 async function backup() {
   // 1行目に写真以外の全部、2行目からは写真を1行に1枚。大きくなっても少しずつ読み書きできるように（2026-12-24）
   // 日・マークの写真のうち、まだ前の形のもの（data:…）は1行目にそのまま入る
-  const rest = JSON.stringify({segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()], order: typeOrder});
+  const rest = JSON.stringify({segs: [...segs.values()], days: [...days.values()], pins: [...pins.values()], types: [...ctypes.values()], albums: [...albums.values()], order: typeOrder});
   const ids = [...new Set([...days.values(), ...pins.values()].flatMap(x => x.photos || []).filter(p => !isRaw(p)))];
   if (ids.length > 60) toast('準備しています…');
   const parts = [];
@@ -2210,13 +2300,14 @@ $('restoreIn').onchange = async e => {
       for (const p of x.photos || []) { if (isRaw(p)) { const id = phId(); await DB.put('photos', {id, src: p}); a.push(id); } else a.push(ids.get(p) || p); }   // 前の形のバックアップ
       x.photos = a;
     }
-    const all = {segs: data.segs, days: data.days, pins: data.pins || [], types: data.types || []};
+    const all = {segs: data.segs, days: data.days, pins: data.pins || [], types: data.types || [], albums: (data.albums || []).map(a => ({...a, photos: a.photos.map(p => ids.get(p)).filter(Boolean)}))};
     await DB.batch(Object.keys(all), st => { for (const k in all) { st(k).clear(); for (const v of all[k]) st(k).put(v); } });
-    segs.clear(); days.clear(); pins.clear(); ctypes.clear(); phCache.clear(); thCache.clear();
+    segs.clear(); days.clear(); pins.clear(); ctypes.clear(); albums.clear(); gAlb = gEdit = null; phCache.clear(); thCache.clear();
     for (const v of all.segs) segs.set(v.id, v);
     for (const v of all.days) days.set(v.date, v);
     for (const v of all.pins) pins.set(v.id, v);
     for (const v of all.types) ctypes.set(v.id, v);
+    for (const v of all.albums) albums.set(v.id, v);
     saveOrder(Array.isArray(data.order) ? data.order : []);   // マークの種類の並び順（前のバックアップには無い）
     drawPins();
     toast('復元しました'); renderStats(); updateNums();
@@ -2229,12 +2320,12 @@ let view = 'map';
 function tabs() {
   markSel();
   const dayCtx = view === 'day' || (view === 'map' && painting);
-  $('dayBack').classList.toggle('on', allView || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
-  $('dayNav').classList.toggle('on', view === 'day' && (listFrom || phIdx !== null));
-  $('tMap').classList.toggle('on', view === 'map' && !painting && !allView && !pinBack);
+  $('dayBack').classList.toggle('on', allView || !!gMap || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
+  $('dayNav').classList.toggle('on', !!gMap || view === 'day' && (listFrom || phIdx !== null));
+  $('tMap').classList.toggle('on', view === 'map' && !painting && !allView && !pinBack && !gMap);
   const dm = dayMarks || (pinBack && pinBack.day), dmRec = !!dm && !dm.from;   // 今日の記録画面から開いた一覧の間は「記録」のまま
   $('tList').classList.toggle('on', (dayCtx && !listFrom) || dmRec);
-  $('tStats').classList.toggle('on', !dmRec && (view === 'stats' || (dayCtx && listFrom) || allView || !!pinBack));
+  $('tStats').classList.toggle('on', !dmRec && (view === 'stats' || (dayCtx && listFrom) || allView || !!pinBack || !!gMap));
   $('tGuide').classList.toggle('on', view === 'guide');
 }
 function show(v) {
@@ -2276,6 +2367,7 @@ $('gVer').textContent = 'ver ' + VER;
     for (const d of await DB.all('days')) days.set(d.date, d);
     for (const p of await DB.all('pins')) pins.set(p.id, p);
     for (const t of await DB.all('types')) ctypes.set(t.id, t);
+    for (const a of await DB.all('albums')) albums.set(a.id, a);
     ok = true;
   } catch (e) { toast('記録を読み込めませんでした'); }
   setDate(today()); render(); drawPins(); ensureStart();
