@@ -258,14 +258,14 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .seg button{flex:1;min-height:40px;background:#eef1ee;color:var(--sub)}
 .seg .sIc{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px;font-size:15px;white-space:nowrap}
 .seg .sIc svg{flex:none}
-.seg button.on{background:var(--g);color:#fff;font-weight:700}
+.seg button.on{background:#fff;color:var(--g);font-weight:700;box-shadow:inset 0 0 0 2px var(--g)}
 /* 写真の一覧（2026-12-24） */
 .gTop{position:relative;display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .gTop button{min-height:38px;height:38px;padding:0 10px;flex:none;font-size:14px;white-space:nowrap}
-#gName{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;background:none;color:var(--ink);font-size:16px;font-weight:700;padding:0 2px;text-align:left}
+#gName{flex:0 1 auto;margin-right:auto;min-width:0;display:flex;align-items:center;gap:6px;background:var(--o);color:#fff;font-size:16px;font-weight:700;padding:0 12px;text-align:left}
 #gName span{overflow:hidden;text-overflow:ellipsis}
-#gName i{flex:none;font-style:normal;font-size:13px;font-weight:400;color:var(--sub);font-variant-numeric:tabular-nums}
-#gName svg{flex:none;color:var(--sub)}
+#gName i{flex:none;font-style:normal;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+#gName svg{flex:none}
 .gTop h3{flex:1;margin:0;font-size:16px}
 /* ［すべて］を押すと、その下に出るアルバムの一覧 */
 #gList{position:absolute;left:0;top:44px;z-index:20;min-width:210px;max-width:100%;max-height:min(340px,55vh);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
@@ -303,9 +303,9 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 <div id="mapWrap">
   <div id="map"></div>
-  <div id="banner">歩いた道をタップ</div>
+  <div id="banner">ルートをタップ</div>
   <div id="busy">道を読み込み中…</div>
-  <button class="dark" id="done">完了</button>
+  <button class="go" id="done">完了</button>
   <div id="aimRow"><p>この場所にマークしますか？</p><div class="row"><button class="go" id="aimOk">決定</button><button class="light" id="aimNo">やめる</button></div></div>
   <button class="dark" id="dayBack" aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="dayNav"><button id="dayPrev" aria-label="前の記録"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="dayNext" aria-label="次の記録"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -365,7 +365,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.25';
+const VER = '2026.12.25b';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -805,7 +805,7 @@ let eraseHist = [], eraseRedo = [];   // 消しゴムで消した区間の ◀�
 let rd = null;   // 引いている途中 {pts:[[緯度,経度]], road:[道路の上か], legs:[[点列]]}
 const draftLayer = L.layerGroup().addTo(map);
 function banner() {
-  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? '消す区間をタップ' : '歩いた所を順にタップ → 決定';
+  $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? 'ラインをタップ' : 'ルートをタップ';
 }
 function setPainting(on) {
   if (!on && painting) finishDraft();
@@ -1242,7 +1242,7 @@ $('hMemo').onclick = () => {
   if (view === 'day') { $('memo').focus(); return; }   // 記録画面ではメモ欄へ
   const day = getDay(curDate);
   $('sheetBox').innerHTML = `<h3 style="display:flex;align-items:center;gap:6px">${esc(dlabel(curDate))}${PEN}</h3><textarea id="sMemo" class="pen" placeholder=" " aria-label="メモ" style="width:100%;min-height:140px;font-size:16px;line-height:1.5;font-family:inherit;border:1px solid var(--line);border-radius:10px;padding:10px">${esc(day.memo)}</textarea>
-    <div class="row" style="margin-top:8px"><button class="dark" id="sMemoOk">閉じる</button></div>`;
+    <div class="row" style="margin-top:8px"><button class="light" id="sMemoOk">閉じる</button></div>`;
   $('sheet').classList.add('open');
   let t = null;
   const save = async () => { clearTimeout(t); t = null; const d = getDay(curDate); d.memo = $('sMemo').value; await saveDay(d); };
@@ -1406,7 +1406,7 @@ function drawPins() {
 // 始点をタップ：動かすときは印と同じ「移動」→ 指で動かして「完了」
 function openStart() {
   $('sheetBox').innerHTML = `<p>始点（自宅前の道路）</p>
-    <div class="row"><button class="light" id="sMove">移動</button><button class="dark" id="sNo">閉じる</button></div>`;
+    <div class="row"><button class="light" id="sMove">移動</button><button class="light" id="sNo">閉じる</button></div>`;
   $('sheet').classList.add('open');
   $('sNo').onclick = closeSheet;
   $('sMove').onclick = () => { closeSheet(); startMove('start'); };
@@ -2136,7 +2136,7 @@ function renderList() {
     cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${rec.has(ds) ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
   }
   const isNow = calMonth >= t.slice(0, 7);
-  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><button class="item" id="lsAll" style="margin-top:14px"><div class="d" style="display:flex;align-items:center;gap:8px">${ICON_ROUTE}踏破ルート</div><span class="m">›</span></button>`;
+  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><button class="item" id="lsAll" style="margin-top:14px;background:var(--o);border-color:var(--o);color:#fff"><div class="d" style="display:flex;align-items:center;gap:8px">${ICON_ROUTE}踏破ルート</div><span class="m" style="color:#fff">›</span></button>`;
   $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
   const mv = n => { const x = new Date(cy, cm - 1 + n, 1); calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; renderList(); };
   $('cPrev').onclick = () => mv(-1); $('cNext').onclick = () => mv(1);
@@ -2337,7 +2337,7 @@ $('restoreIn').onchange = async e => {
   try {
     const rows = fileLines(f), data = JSON.parse((await rows.next()).value);
     if (data.app !== 'wandery') throw 0;
-    if (!await ask('いまの記録を、このバックアップの内容に置き換えますか？', '置き換える', 'やめる', 'dark')) return;
+    if (!await ask('いまの記録を、このバックアップの内容に置き換えますか？', '置き換える', 'やめる', 'go')) return;
     // 先に写真を全部棚へ入れ、そろってから記録を一度に置き換える。途中で失敗したら、いまの記録のまま（前の写真は次からの起動で片づく）
     toast('復元しています…');
     const ids = new Map(); let n = 0;
