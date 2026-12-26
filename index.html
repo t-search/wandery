@@ -24,11 +24,12 @@ header{display:flex;align-items:center;gap:8px;background:var(--g);color:#fff;pa
 header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .hb{min-height:28px;padding:0 12px;border-radius:8px;background:var(--o);color:#fff;font-weight:700;font-size:14px;line-height:1}
 .hb.on{box-shadow:0 0 0 2px #fff inset}
-#hRoute,#hPhoto,#hMemo,#hMark{padding:0 8px}
-#hRoute svg,#hPhoto svg,#hMemo svg,#hMark svg{display:block}
+#hRoute,#hPhoto,#hMemo,#hMark,#hDist{padding:0 8px}
+#hRoute svg,#hPhoto svg,#hMemo svg,#hMark svg,#hDist svg{display:block}
+@media(max-width:350px){header{gap:4px!important}header .hb{padding:0 4px!important}}
 header{gap:6px}
 header h1{white-space:nowrap}
-.gIc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 18px;font-size:14px;text-align:center}
+.gIc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 18px;font-size:14px;text-align:center}
 .gIc span{display:flex;align-items:center;justify-content:center;width:38px;height:28px;margin:0 auto 4px;border-radius:8px;background:var(--o);color:#fff}
 .gIc svg{display:block}
 
@@ -37,6 +38,7 @@ header h1{white-space:nowrap}
 #map{position:absolute;inset:0;background:#e9ece8}
 #banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:900;background:var(--o);color:#fff;font-weight:700;font-size:14px;padding:6px 14px;border-radius:20px;display:none;white-space:nowrap}
 #banner.on{display:block}
+#banner.res{font-size:18px}
 #busy{position:absolute;top:62px;left:10px;z-index:900;background:rgba(255,255,255,.95);font-size:13px;padding:5px 10px;border-radius:14px;display:none}
 
 .panel{background:#fff;border-top:1px solid var(--line);padding:10px 14px}
@@ -168,8 +170,8 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .pinS{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9cdf2 0,#5d9ad6 45%,#3a78b8 100%);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #locBtn{position:absolute;right:10px;top:10px;z-index:900;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
 #locBtn.on{background:#e7f0fd;border-color:#1a73e8}
-#done{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#done.on{display:block}
+#done,#measGo{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:900;display:none;min-width:140px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#done.on,#measGo.on{display:block}
 /* マークを置く時：タップした所に出る仮のマーク。引いた倍率でも指でつかめるよう、小さくしない（2026-12-23） */
 .newMk .pinH,.newMk .pinP{transform:scale(max(1,var(--ps,1)));opacity:1!important;outline:3px solid var(--o);outline-offset:2px;pointer-events:auto!important}
 .tiny .newMk .pinP{font-size:16px}
@@ -207,7 +209,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 /* 種類の並べ替え：長押しで持ち上げ、指で動かす（2026-12-22） */
 /* 地図の長押しで iPhone の「コピー｜調べる」が出ないように（2026-12-22） */
 #mapWrap,#mapWrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.sortG button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sortG button,#dPlay{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sortG button.lift{position:relative;z-index:5;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35);outline:3px solid var(--o);outline-offset:-3px}
 .gT{font-size:16px;margin:16px 0 8px}
 .gL{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
@@ -300,6 +302,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <h1>Wandery<span id="zoomNow"></span></h1>
   <button class="hb hide" id="hRoute" aria-label="ルート"></button>
   <button class="hb" id="hMark" aria-label="マーク"></button>
+  <button class="hb" id="hDist" aria-label="距離を測る"></button>
   <button class="hb hide" id="hMemo" aria-label="メモを書く"></button>
   <button class="hb hide" id="hPhoto" aria-label="写真を追加"></button>
 </header>
@@ -309,6 +312,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <div id="banner">ルートをタップ</div>
   <div id="busy">道を読み込み中…</div>
   <button class="go" id="done">完了</button>
+  <button class="go" id="measGo">測定</button>
   <div id="aimRow"><p>この場所にマークしますか？</p><div class="row"><button class="go" id="aimOk">決定</button><button class="light" id="aimNo">やめる</button></div></div>
   <button class="dark" id="dayBack" aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="dayNav"><button id="dayPrev" aria-label="前の記録"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="dayNext" aria-label="次の記録"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -368,7 +372,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.26b';
+const VER = '2026.12.27';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -732,7 +736,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('wandery_view') || '{}'); } catch (e) {}
 const START_Z = 17;   // 起動時の倍率
 const map = L.map('map', {zoomControl: false, tapHold: false}).setView(saved.c || [35.2232, 138.6106], START_Z);
-L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+const baseMap = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
   maxZoom: 19, maxNativeZoom: 18,
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
 }).addTo(map);
@@ -740,7 +744,12 @@ L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
 const showZoom = () => { const z = Math.round(map.getZoom()); $('zoomNow').textContent = z >= map.getMaxZoom() ? 'MAX' : z; };
 map.on('zoomend', showZoom); showZoom();
 $('zoomNow').onclick = () => map.setZoom(START_Z);   // 数字をタップすると、見ている場所のまま倍率17に（2026-12-23）
+let follow = null;   // なぞり再生で地図の方を動かしている間（▶ の長押し）：{c, z} は始める前の見え方
+// 地図が流れている間は、画面の外側200pxまで先に読んでおく（端が白くならないように）
+const tileBounds = baseMap._getTiledPixelBounds;
+baseMap._getTiledPixelBounds = function (c) { const b = tileBounds.call(this, c); return follow ? L.bounds(b.min.subtract([200, 200]), b.max.add([200, 200])) : b; };
 map.on('moveend', () => {
+  if (follow) return;   // 流れている途中の位置は覚えない
   const v = {c: [map.getCenter().lat, map.getCenter().lng], z: map.getZoom()};
   try { localStorage.setItem('wandery_view', JSON.stringify(v)); } catch (e) {}
   // ルートを描いている間の地図の位置と縮尺を、日付ごとに覚えておく（続きを描く時にそのまま戻す）
@@ -811,6 +820,7 @@ function banner() {
   $('banner').textContent = scope === 'all' ? '全期間のルート' : erasing ? 'ラインをタップ' : 'ルートをタップ';
 }
 function setPainting(on) {
+  setMeas(false);
   if (!on && painting) finishDraft();
   painting = on;
   if (on) { setPinMode(false); resumeDraft(); }
@@ -1180,6 +1190,7 @@ async function applySnap(date, snap) {
 map.on('click', e => {
   hideHere();   // 地図のどこかをタップしたら、現在地の表示は消す（どの画面でも。2026-12-23）
   if (Date.now() < holdEnd) return;   // 長押しで点を置いた後、指を離した時の分
+  if (meas) { measTap([e.latlng.lat, e.latlng.lng]); return; }
   if (pinMode) { aimAt(e.latlng); return; }
   if (!painting || working) return;
   if (scope === 'all') { toast('引くときは「この日」にしてください'); return; }
@@ -1215,7 +1226,7 @@ let holdEnd = 0;
   };
   box.addEventListener('pointerdown', e => {
     fingers++; stop();
-    if (fingers > 1 || e.button || !painting || pinMode || erasing || scope === 'all' || working) return;
+    if (fingers > 1 || e.button || !painting || meas || pinMode || erasing || scope === 'all' || working) return;
     const t = e.target;
     sx = e.clientX; sy = e.clientY; dot = !!t.closest('.leaflet-marker-draggable');
     timer = setTimeout(() => { if (dot) ready = true; else put(t); }, 400);
@@ -1273,6 +1284,100 @@ $('bRedo').onclick = () => {   // ◀ で戻した点を1つずつ元に戻す�
   d.pts.push(it.pt); d.road.push(it.road); (d.st = d.st || [])[d.pts.length - 1] = !!it.st; if (d.pts.length > 1) d.legs.push(it.leg);
   drawDraft(); updUndo(); saveDraft(d);
 };
+
+/* ========== 距離を測る（2026-12-27） ========== */
+// 上のバーの［距離］→ 地図画面で2か所をタップ →［測定］→ 全体が入る倍率になる → 線が道をたどって伸びる → 終わったら距離が出る
+// ［測定］の前にタップし直すと、2か所目が移る。測った後のタップは、次の1か所目。左上の × か［距離］をもう一度で、元の画面・元の位置へ
+// 記録には何も残さない。どこをタップしても、120m以内なら最寄りの道の上から測る（それより離れた所は直線）
+const ICON_DIST = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 15.6 15.6 2.8l5.6 5.6L8.4 21.2z"/><path d="m6.6 11.8 2.3 2.3M9.8 8.6l2.9 2.9M13 5.4l2.3 2.3"/></svg>';
+let meas = null;   // 測っている間：{pts: [{pt, road, dot}, …], run: 線が伸びている間, done: 測り終わった, c, z: 始める前の位置と倍率}
+const measLayer = L.layerGroup().addTo(map);
+function measMsg(t, res) { const b = $('banner'); b.textContent = t; b.classList.toggle('on', !!t); b.classList.toggle('res', !!res); }
+function setMeas(on) {
+  if (!on && !meas) return;
+  meas = on ? {pts: [], c: map.getCenter(), z: map.getZoom()} : null; measLayer.clearLayers();
+  $('hDist').classList.toggle('on', on); $('measGo').classList.remove('on'); tabs();
+  if (on) { map.doubleClickZoom.disable(); measMsg('2か所をタップ'); return; }   // 続けてタップしても拡大しないように
+  if (!painting) map.doubleClickZoom.enable();
+  measMsg('');
+  if (painting) { banner(); $('banner').classList.add('on'); }
+}
+$('hDist').onclick = () => {
+  if (meas) { endMeas(); return; }
+  if (moving || working) return;
+  hideHere();
+  if (view === 'day' || painting) toMap();
+  else if (pinMode) setPinMode(false);
+  setMeas(true);
+};
+// やめる時（［距離］をもう一度か、左上の ×）：記録・ルート画面から来ていれば元の画面へ、地図画面からなら始める前の位置と倍率へ
+function endMeas() {
+  const {c, z} = meas; setMeas(false);
+  if (markFrom) markEnd(); else map.setView(c, z, {animate: false});
+}
+const distText = m => m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km';
+async function measTap(p) {
+  const me = meas;
+  if (working || me.run) return;
+  if (map.getZoom() < 15) { toast('もう少し拡大してからタップしてください'); return; }
+  if (me.done) { me.done = false; me.pts = []; measLayer.clearLayers(); measMsg('もう1か所をタップ'); }
+  busy(true);
+  try {
+    await loadAround(...tileXY(...p));
+    if (meas !== me) return;   // 読み込む間にやめていたら何もしない
+    const sn = snapM(p, 120), b = sn ? {pt: r6(sn.pt), road: true} : {pt: p, road: false};
+    if (me.pts.length === 2) measLayer.removeLayer(me.pts.pop().dot);
+    b.dot = L.marker(b.pt, {interactive: false, zIndexOffset: 3500, icon: L.divIcon({className: '', html: `<div class="rpt last" style="--o:${MEAS_C}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).addTo(measLayer);
+    me.pts.push(b);
+    measMsg(me.pts.length < 2 ? 'もう1か所をタップ' : '');
+    $('measGo').classList.toggle('on', me.pts.length === 2);
+  } finally { busy(false); }
+}
+$('measGo').onclick = async () => {
+  const me = meas; if (!me || me.run || working) return;
+  me.run = true; $('measGo').classList.remove('on');
+  const [a, b] = me.pts;
+  let path = null;
+  busy(true);
+  try {
+    if (a.road && b.road) {
+      await tilesFor(a.pt, b.pt);
+      const sa = snapM(a.pt, 6), sb = snapM(b.pt, 6);
+      path = sa && sb && shortest(sa, sb);
+    }
+  } finally { busy(false); }
+  if (meas !== me) return;
+  const line = path || [a.pt, b.pt];
+  // 全体が入る倍率に。近い2か所では、今の倍率（17より引いていれば17）より寄らない
+  map.fitBounds(L.latLngBounds(line), {paddingTopLeft: [40, 80], paddingBottomRight: [40, 50], maxZoom: Math.max(17, map.getZoom())});
+  await new Promise(res => setTimeout(res, 700));   // 倍率が変わって落ち着くまで待ってから、線を伸ばす
+  if (meas !== me) return;
+  const pl = L.polyline([line[0]], {color: MEAS_C, weight: 5, dashArray: path ? null : '2 9', lineCap: 'round', lineJoin: 'round', interactive: false, pane: 'draft', renderer: draftRenderer}).addTo(measLayer);
+  const m = await growLine(pl, line, () => meas === me);
+  if (m === null) return;
+  me.run = false; me.done = true; measMsg((path ? '' : '直線 ') + distText(m), true);
+};
+// 線が1か所目から2か所目へ道をたどって伸びる（本人の希望、2026-12-27）。終わったら長さ（m）、途中でやめたら null を返す
+const GROW_SEC = 2;
+function growLine(pl, line, alive) {
+  const at = [0]; for (let i = 1; i < line.length; i++) at.push(at[i - 1] + hav(line[i - 1], line[i]));
+  const total = at[at.length - 1];
+  let t0 = null;
+  return new Promise(res => {
+    const step = now => {
+      if (!alive()) { res(null); return; }
+      if (t0 === null) t0 = now;
+      const k = Math.min(1, (now - t0) / (GROW_SEC * 1000)), d = total * k;
+      if (k === 1) { pl.setLatLngs(line); res(total); return; }
+      let i = 1; while (i < line.length - 1 && at[i] < d) i++;
+      const a = line[i - 1], b = line[i], seg = at[i] - at[i - 1], f = seg ? (d - at[i - 1]) / seg : 1;
+      pl.setLatLngs([...line.slice(0, i), [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+const MEAS_C = '#343a40';
 
 /* ========== 印（自宅・場所） ========== */
 const pins = new Map();   // id → {id, kind:'home'|'place', lat, lng, name, memo, photos}
@@ -1401,12 +1506,14 @@ const pinIcon = p => {
   if (SHAPE_D[t.icon]) return L.divIcon({className: '', html: `<div class="pinP sh">${shapeSvg(t.icon, 30, t.color)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15]});
   return L.divIcon({className: '', html: `<div class="pinP" style="background:${t.color}">${glyph(t, 18)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15]});
 };
+// 地図が流れている間にマークをタップしたら、止めてから開く（2026-12-26）
+const holdPlay = () => { if (follow && playRaf) pausePlay(); };
 function drawPins() {
   pinLayer.clearLayers(); marks.clear();
   for (const p of pins.values()) {
     const m = L.marker([p.lat, p.lng], {icon: pinIcon(p), zIndexOffset: p.kind === 'home' ? 1000 : 500}).addTo(pinLayer);
     // ルート画面ではマークを開かず、その場所にルートの点を置く（始点の丸と同じ）。マークを置く状態の時は今までどおり開く
-    m.on('click', () => { if (moving) return; if (painting || pinMode) map.fire('click', {latlng: m.getLatLng()}); else { hideHere(); openPin(p.id); } });
+    m.on('click', () => { if (moving) return; if (meas) { measTap([p.lat, p.lng]); return; } if (painting || pinMode) map.fire('click', {latlng: m.getLatLng()}); else { hideHere(); holdPlay(); openPin(p.id); } });
     marks.set(p.id, m);
   }
   // 自宅前の道路に「始点」の青い丸（アイコン左側の丸）。印と同じく地図に固定し、ルートや他の印より前に出す
@@ -1414,7 +1521,7 @@ function drawPins() {
   if (h && h.start) {
     const s = L.marker(h.start, {icon: L.divIcon({className: '', html: '<div class="pinS"></div>', iconSize: [22, 22], iconAnchor: [11, 11]}), zIndexOffset: 1500}).addTo(pinLayer);
     // ルートを引いている間は、始点をタップするとそこに点を置く（始点から引き始められる）
-    s.on('click', () => { if (moving) return; if (painting || pinMode) map.fire('click', {latlng: s.getLatLng()}); else { hideHere(); openStart(); } });
+    s.on('click', () => { if (moving) return; if (meas) { measTap(h.start); return; } if (painting || pinMode) map.fire('click', {latlng: s.getLatLng()}); else { hideHere(); holdPlay(); openStart(); } });
     marks.set('start', s);
   }
   markSel();
@@ -1469,12 +1576,12 @@ function setPinMode(on) {
 // 記録画面・ルート画面の［マーク］（2026-12-25）：地図画面へ移って種類選びから始め、［決定］か［やめる］で元の画面に戻る
 // 過去の日の記録から置いたマークは、その日に数える（day に日付を残す。2026-12-25）
 let markFrom = null;   // 戻り先 {date, route: ルート画面からか, rd: 描いている途中の線, c, z: 地図の位置と倍率}
-function markStart() {
-  if (working) return;
+function toMap() {
   const b = {date: painting ? curDate : dayView, route: painting, rd, c: map.getCenter(), z: map.getZoom()};
   if (painting) setPainting(false);
-  show('map'); markFrom = b; chooseType();
+  show('map'); markFrom = b;
 }
+function markStart() { if (working) return; toMap(); chooseType(); }
 // 過去の日の記録から置く時だけ、その日付を付ける（今日の分は今まで通り、置いた時刻から分かる）
 const markDay = () => markFrom && markFrom.date !== today() ? {day: markFrom.date} : {};
 function markEnd() {
@@ -1484,7 +1591,7 @@ function markEnd() {
   setDate(b.date); show('map'); rd = b.rd; setPainting(true);   // 点が1つだけの時も、▶ で進める分も、そのまま続きから
   setTimeout(() => { map.invalidateSize(); map.setView(b.c, b.z, {animate: false}); }, 0);
 }
-$('hMark').onclick = () => { if (pinMode) { setPinMode(false); markEnd(); } else if (view === 'day' || painting) markStart(); else chooseType(); };
+$('hMark').onclick = () => { setMeas(false); if (pinMode) { setPinMode(false); markEnd(); } else if (view === 'day' || painting) markStart(); else chooseType(); };
 
 function closeSheet() { $('sheet').classList.remove('open'); }
 // 履歴の一覧から開いた詳細では、後ろに見えている左上の × も効くようにする（［閉じる］と同じく書きかけは残らない）
@@ -1806,7 +1913,8 @@ const ICON_ROUTE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" 
 $('hRoute').innerHTML = ICON_ROUTE;
 $('hMark').innerHTML = ICON_PIN.replace('width="16" height="16"', 'width="22" height="22"');
 // ガイドの「ボタンの意味」：上のバーと同じ絵を並べる
-$('gIcons').innerHTML = [[ICON_ROUTE, 'ルート'], [ICON_PIN, 'マーク'], [PEN, 'メモ'], [CAM, '写真']].map(([i, t]) => `<div><span>${i.replace(/width="\d+" height="\d+"/, 'width="22" height="22"')}</span>${t}</div>`).join('');
+$('hDist').innerHTML = ICON_DIST;
+$('gIcons').innerHTML = [[ICON_ROUTE, 'ルート'], [ICON_PIN, 'マーク'], [ICON_DIST, '距離'], [PEN, 'メモ'], [CAM, '写真']].map(([i, t]) => `<div><span>${i.replace(/width="\d+" height="\d+"/, 'width="22" height="22"')}</span>${t}</div>`).join('');
 const pinDay = p => p.day ? p.day : p.at ? dstr(new Date(p.at)) : /^p\d{13}$/.test(p.id) ? dstr(new Date(+p.id.slice(1))) : p.kind === 'home' ? '2026-12-20' : null;
 const recDays = () => new Set([...days.keys(), ...[...pins.values()].map(pinDay).filter(Boolean)]);   // 記録のある日（ルート・メモ・写真・マークのどれか）
 const pinsOn = d => [...pins.values()].filter(p => pinDay(p) === d).length;
@@ -1849,13 +1957,49 @@ function stopPlay() {   // 再生をやめて最初に戻す（別の日・別�
   if (playRaf) cancelAnimationFrame(playRaf);
   clearTimeout(playEnd);
   playRaf = playStep = playEnd = null; playLayer.clearLayers(); playBtn(false);
+  if (follow) { const f = follow; follow = null; holdMap(false); map.setView(f.c, f.z, {animate: false}); }   // 始める前の見え方に戻す
 }
-playBtn(false);
-$('dPlay').onclick = () => {
-  if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; playBtn(false); return; }   // その場で止める
+// ▶ の長押し（0.4秒）：青い丸は画面の真ん中のまま、地図の方が流れる。倍率17で始めて、途中でも2本指で変えられる（2026-12-26）
+const FOLLOW_PX = 100;   // 流れる速さ（1秒に何px）。倍率17で6km約1分。寄るとゆっくり、引くと速く進む
+const zoomOpt = {touchZoom: map.options.touchZoom, doubleClickZoom: map.options.doubleClickZoom};
+let zooming = false;
+map.on('zoomstart', () => { zooming = true; });
+map.on('zoomend', () => { zooming = false; });
+function holdMap(on) {   // 流れている間は1本指では動かさず、拡大・縮小は真ん中を中心に
+  map.dragging[on ? 'disable' : 'enable']();
+  for (const k in zoomOpt) map.options[k] = on ? 'center' : zoomOpt[k];
+}
+function startFollow() {
   if (!playStep) { stopPlay(); playStep = makePlay(); }
   if (!playStep) { toast('ルートは登録されていません'); return; }
+  if (!follow) { follow = {c: map.getCenter(), z: map.getZoom()}; map.setView(playStep.at(), START_Z, {animate: false}); }
+  runPlay();
+}
+function pausePlay() {   // その場で止める（続きから動かせる）
+  cancelAnimationFrame(playRaf); playRaf = null; playBtn(false);
+  if (follow) { holdMap(false); map.fire('moveend'); }
+}
+function runPlay() {
+  setMeas(false);
+  if (playRaf) cancelAnimationFrame(playRaf);
+  if (follow) { map._stop(); holdMap(true); }
   playBtn(true); playRaf = requestAnimationFrame(playStep);
+}
+let playHold = null, playHeld = false;
+$('dPlay').addEventListener('pointerdown', () => {
+  playHeld = false; clearTimeout(playHold);
+  if (playRaf && follow) return;   // もう流れている時は、ふつうに止めるだけ
+  playHold = setTimeout(() => { playHeld = true; startFollow(); }, 400);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(e => $('dPlay').addEventListener(e, () => clearTimeout(playHold)));
+$('dPlay').addEventListener('contextmenu', e => e.preventDefault());
+playBtn(false);
+$('dPlay').onclick = () => {
+  if (playHeld) { playHeld = false; return; }   // 長押しの指を離した時
+  if (playRaf) { pausePlay(); return; }
+  if (!playStep) { stopPlay(); playStep = makePlay(); }
+  if (!playStep) { toast('ルートは登録されていません'); return; }
+  runPlay();
 };
 function makePlay() {
   const paths = shownPaths.filter(p => p.length >= 2);
@@ -1872,21 +2016,29 @@ function makePlay() {
   const runs = upto => { const r = []; for (let k = 0; k < upto; k++) { if (brk[k] || !r.length) r.push([]); r[r.length - 1].push(pts[k]); } return r; };
   const trail = L.polyline([[pts[0]]], {color: '#2b679a', weight: weight(), opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false}).addTo(playLayer);
   const dot = L.circleMarker(pts[0], {radius: 8, color: '#fff', weight: 3, fillColor: '#2b679a', fillOpacity: 1, interactive: false}).addTo(playLayer);
-  let i = 1, spent = 0, last = null;   // spent：動いていた時間だけを足す（止めている間は数えない）
+  let i = 1, d = 0, last = null, here = pts[0], slid = 0, w = weight();   // d：進んだ道のり（m）。動いていた時間の分だけ足す（止めている間は数えない）
   const step = now => {
-    if (last !== null) spent += now - last;
+    const dt = last === null ? 0 : now - last;
     last = now;
-    const d = Math.min(1, spent / (PLAY_SEC * 1000)) * total;
+    if (follow && zooming) { playRaf = requestAnimationFrame(step); return; }   // 指で倍率を変えている間は待つ
+    // 地図が流れる時は画面の上で一定の速さ、ふつうの再生は全体で約15秒
+    d = Math.min(total, d + (follow ? Math.min(dt, 200) / 1000 * FOLLOW_PX * 156543.034 * c / 2 ** map.getZoom() : dt / (PLAY_SEC * 1000) * total));
     while (i < pts.length - 1 && dist[i] < d) i++;
     const a = pts[i - 1], b = pts[i], seg = dist[i] - dist[i - 1], t = seg ? Math.max(0, Math.min(1, (d - dist[i - 1]) / seg)) : 1;
     const q = brk[i] ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];   // 離れた線へは一瞬で移る
-    dot.setLatLng(q);
+    here = q; dot.setLatLng(q);
+    if (w !== weight()) trail.setStyle({weight: w = weight()});
     const r = runs(i); if (!brk[i] && r.length) r[r.length - 1].push(q);
     trail.setLatLngs(r.length ? r : [[q]]);   // 通ってきた所は青く
+    if (follow) {   // 丸が真ん中に来るように地図をずらす。道や地図の絵の描き足しは 40px ごとに
+      const o = map.latLngToContainerPoint(q).subtract(map.getSize().divideBy(2)).round(), far = Math.abs(o.x) + Math.abs(o.y);
+      if (far) { map._rawPanBy(o); map.fire('move'); slid += far; }
+      if (slid >= 40 || d >= total) { slid = 0; map.fire('moveend'); }
+    }
     if (d < total) playRaf = requestAnimationFrame(step);
     else { playRaf = playStep = null; playBtn(false); playEnd = setTimeout(stopPlay, 1500); }   // 終わったら ▶。青い線は少し残して消す
   };
-  return now => { last = null; step(now); };   // 動かし始め・続きの1コマ目は、止めていた時間を数えない
+  return Object.assign(now => { last = null; step(now); }, {at: () => here});   // 動かし始め・続きの1コマ目は、止めていた時間を数えない
 }
 function drawPhotos() {
   const day = getDay(dayView);
@@ -2015,7 +2167,7 @@ $('pShot').onclick = () => {
   if (gMap) { const {list, i} = gMap; $('dayBack').click(); openViewer(i, list); return; }
   if (phIdx !== null) { const i = phIdx; $('dayBack').click(); openViewer(i); }
 };
-function photoMapUI() { $('pDay').classList.toggle('hide', view !== 'day' || phIdx !== null); hdr(); tabs(); navBtns(); map.invalidateSize(); }
+function photoMapUI() { setMeas(false); $('pDay').classList.toggle('hide', view !== 'day' || phIdx !== null); hdr(); tabs(); navBtns(); map.invalidateSize(); }
 function showPhotoMap(i) {
   stopPlay(); photoLayer.clearLayers(); phIdx = i;
   const ll = getDay(dayView).locs[i];
@@ -2086,6 +2238,7 @@ let writeDate = null;   // 記録タブで最後に開いた日（起動のた�
 function hdr() {
   const rec = !allView && phIdx === null && (view === 'day' || (view === 'map' && painting));
   const recMark = rec && (painting ? curDate : dayView) <= today();   // 過去の日にも出す（2026-12-25）
+  $('hDist').classList.toggle('hide', !(rec || (view === 'map' && !allView && !gMap && phIdx === null)));
   $('hMark').classList.toggle('hide', !(recMark || (view === 'map' && !painting && !allView && !gMap)));
   if (rec && pinMode) setPinMode(false);
   ['hRoute', 'hMemo', 'hPhoto'].forEach(id => $(id).classList.toggle('hide', !rec));
@@ -2319,6 +2472,7 @@ function showAll() {
 }
 // 左上の ×：ルート画面では記録画面へ（描きかけは残る）、履歴から開いた記録画面と全ルートではカレンダーへ（2026-12-22）
 $('dayBack').onclick = () => {
+  if (meas) { endMeas(); return; }
   if (gMap) { const t = gMap.top; show('stats'); listKind = 'photos'; renderStats(); $('pStats').scrollTop = t; return; }   // 写真の場所 → 写真の一覧
   if (phIdx !== null) { clearPhotoMap(); photoMapUI(); fitDay(getDay(dayView)); return; }   // 写真の場所 → 記録画面
   if (pinBack) {
@@ -2405,7 +2559,7 @@ let view = 'map';
 function tabs() {
   markSel();
   const dayCtx = view === 'day' || (view === 'map' && painting);
-  $('dayBack').classList.toggle('on', allView || !!gMap || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
+  $('dayBack').classList.toggle('on', allView || !!meas || !!gMap || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
   $('dayNav').classList.toggle('on', !!gMap || view === 'day' && (listFrom || phIdx !== null));
   $('tMap').classList.toggle('on', view === 'map' && !painting && !allView && !pinBack && !gMap);
   const dm = dayMarks || (pinBack && pinBack.day), dmRec = !!dm && !dm.from;   // 今日の記録画面から開いた一覧の間は「記録」のまま
@@ -2415,7 +2569,7 @@ function tabs() {
 }
 function show(v) {
   flushMemo(); stopPlay(); clearPhotoMap(); pinBack = null; dayMarks = null; markFrom = null;
-  view = v;
+  view = v; setMeas(false);
   if (v !== 'map') setPinMode(false);
   if (allView) { allView = false; $('banner').classList.remove('on'); }
   hdr();
