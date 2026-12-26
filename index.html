@@ -26,7 +26,8 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 .hb.on{box-shadow:0 0 0 2px #fff inset}
 #hRoute,#hPhoto,#hMemo,#hMark,#hDist{padding:0 8px}
 #hRoute svg,#hPhoto svg,#hMemo svg,#hMark svg,#hDist svg{display:block}
-@media(max-width:350px){header{gap:4px!important}header .hb{padding:0 4px!important}}
+#hDist{padding:0 5px}
+@media(max-width:350px){header{gap:4px!important}header .hb{padding:0 4px!important}header #hDist{padding:0 1px!important}}
 header{gap:6px}
 header h1{white-space:nowrap}
 .gIc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 18px;font-size:14px;text-align:center}
@@ -372,7 +373,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.27';
+const VER = '2026.12.27b';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -606,7 +607,8 @@ const node = new Map();   // 点のキー → [緯度, 経度]
 const adj = new Map();    // 点のキー → つながる点のキー
 const tiles = new Map();  // 読み込んだタイル
 const K = p => Math.round(p[0] * 1e5) + ',' + Math.round(p[1] * 1e5);
-function addEdge(p, q) {
+const near = {node, adj};   // 地図で見ている近くの道
+function addEdge(p, q, {node, adj} = near) {
   const a = K(p), b = K(q);
   if (a === b) return;
   if (!node.has(a)) node.set(a, p);
@@ -615,8 +617,8 @@ function addEdge(p, q) {
   if (!adj.has(b)) adj.set(b, new Set());
   adj.get(a).add(b); adj.get(b).add(a);
 }
-function tileXY(lat, lng) {
-  const n = 2 ** Z, r = lat * Math.PI / 180;
+function tileXY(lat, lng, z = Z) {
+  const n = 2 ** z, r = lat * Math.PI / 180;
   return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)];
 }
 async function gunzipIfNeeded(buf) {
@@ -627,7 +629,7 @@ async function gunzipIfNeeded(buf) {
   }
   return u8;
 }
-function addTile(tx, ty, u8) {
+function addTile(tx, ty, u8, z = Z, add = addEdge) {
   const r = new PB(u8);
   while (!r.end) {
     const t = r.varint();
@@ -637,7 +639,7 @@ function addTile(tx, ty, u8) {
     const feats = L.feats.map(f => readFeature(f, L)).filter(f => f.type === 2);
     const center = feats.filter(f => 'rdCtg' in f.props);   // 道路中心線だけを使う
     const use = center.length ? center : feats;
-    const E = L.extent, n = 2 ** Z;
+    const E = L.extent, n = 2 ** z;
     const ll = ([x, y]) => {
       const fx = (tx + x / E) / n, fy = (ty + y / E) / n;
       return [Math.atan(Math.sinh(Math.PI * (1 - 2 * fy))) * 180 / Math.PI, fx * 360 - 180];
@@ -645,7 +647,7 @@ function addTile(tx, ty, u8) {
     for (const f of use) for (const line of lines(f.geom)) {
       for (let i = 1; i < line.length; i++) {
         const c = clip(line[i - 1], line[i], E);
-        if (c) addEdge(ll(c[0]), ll(c[1]));
+        if (c) add(ll(c[0]), ll(c[1]));
       }
     }
   }
@@ -737,7 +739,7 @@ try { saved = JSON.parse(localStorage.getItem('wandery_view') || '{}'); } catch 
 const START_Z = 17;   // 起動時の倍率
 const map = L.map('map', {zoomControl: false, tapHold: false}).setView(saved.c || [35.2232, 138.6106], START_Z);
 const baseMap = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
-  maxZoom: 19, maxNativeZoom: 18,
+  maxZoom: 19, maxNativeZoom: 18, minNativeZoom: 5,   // 5より引いた時は、5の絵を縮めて出す
   attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
 }).addTo(map);
 // 今の倍率は上のバーの Wandery の横に数字だけ出す。＋－ボタンは使わないのでやめた（拡大・縮小は2本指で）（2026-12-22）
@@ -849,7 +851,7 @@ function snap(p) {
   const mpp = 40075016 * Math.cos(p[0] * Math.PI / 180) / (256 * 2 ** map.getZoom());
   return snapM(p, Math.max(6, 22 * mpp));
 }
-function snapM(p, maxM) {
+function snapM(p, maxM, {node, adj} = near) {
   const c = Math.cos(p[0] * Math.PI / 180), X = q => (q[1] - p[1]) * c * 111320, Y = q => (q[0] - p[0]) * 110540;
   let best = null, bd = maxM;
   for (const [a, set] of adj) {
@@ -873,7 +875,7 @@ async function tilesFor(a, b) {
   await Promise.all(ps);
 }
 // 道のつながりの上で一番近い道筋（ダイクストラ法）
-function shortest(sa, sb) {
+function shortest(sa, sb, {node, adj} = near, max = 300000) {
   const same = (sa.a === sb.a && sa.b === sb.b) || (sa.a === sb.b && sa.b === sb.a);
   const P = k => k === 'S' ? sa.pt : k === 'T' ? sb.pt : node.get(k);
   const nb = k => {
@@ -884,7 +886,7 @@ function shortest(sa, sb) {
   const push = it => { heap.push(it); let i = heap.length - 1; while (i) { const j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
   let n = 0;
-  while (heap.length && n++ < 300000) {
+  while (heap.length && n++ < max) {
     const [d, k] = pop();
     if (done.has(k)) continue; done.add(k);
     if (k === 'T') break;
@@ -1289,12 +1291,13 @@ $('bRedo').onclick = () => {   // ◀ で戻した点を1つずつ元に戻す�
 // 上のバーの［距離］→ 地図画面で2か所をタップ →［測定］→ 全体が入る倍率になる → 線が道をたどって伸びる → 終わったら距離が出る
 // ［測定］の前にタップし直すと、2か所目が移る。測った後のタップは、次の1か所目。左上の × か［距離］をもう一度で、元の画面・元の位置へ
 // 記録には何も残さない。どこをタップしても、120m以内なら最寄りの道の上から測る（それより離れた所は直線）
-const ICON_DIST = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 15.6 15.6 2.8l5.6 5.6L8.4 21.2z"/><path d="m6.6 11.8 2.3 2.3M9.8 8.6l2.9 2.9M13 5.4l2.3 2.3"/></svg>';
+const ICON_DIST = '<svg width="28" height="22" viewBox="-3.27 0 30.54 24" fill="currentColor" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16" stroke-width="3.4"/><path d="M4.8 7.2v9.6L-1 12zM19.2 7.2v9.6L25 12z" stroke-width="1.2"/></svg>';   // 両側に ▶ の付いた矢印。ほかの絵（22px）より横に広い（本人の指定、2026-12-27）
 let meas = null;   // 測っている間：{pts: [{pt, road, dot}, …], run: 線が伸びている間, done: 測り終わった, c, z: 始める前の位置と倍率}
 const measLayer = L.layerGroup().addTo(map);
 function measMsg(t, res) { const b = $('banner'); b.textContent = t; b.classList.toggle('on', !!t); b.classList.toggle('res', !!res); }
 function setMeas(on) {
   if (!on && !meas) return;
+  far = null;
   meas = on ? {pts: [], c: map.getCenter(), z: map.getZoom()} : null; measLayer.clearLayers();
   $('hDist').classList.toggle('on', on); $('measGo').classList.remove('on'); tabs();
   if (on) { map.doubleClickZoom.disable(); measMsg('2か所をタップ'); return; }   // 続けてタップしても拡大しないように
@@ -1343,7 +1346,7 @@ $('measGo').onclick = async () => {
     if (a.road && b.road) {
       await tilesFor(a.pt, b.pt);
       const sa = snapM(a.pt, 6), sb = snapM(b.pt, 6);
-      path = sa && sb && shortest(sa, sb);
+      path = (sa && sb && shortest(sa, sb)) || await farPath(a.pt, b.pt, () => meas === me);
     }
   } finally { busy(false); }
   if (meas !== me) return;
@@ -1357,8 +1360,37 @@ $('measGo').onclick = async () => {
   if (m === null) return;
   me.run = false; me.done = true; measMsg((path ? '' : '直線 ') + distText(m), true);
 };
+// 遠い2か所（およそ3km以上）：1枚で約2km四方の道のデータ（ズームレベル14）で道順を探す（2026-12-27）
+// 読むのは、2か所を囲む細長い範囲だけ。FAR_MAX 枚を超える遠さ（直線で約25km以上）では探さず、直線にする
+const FAR_Z = 14, FAR_MAX = 150;
+let far = null;   // 測るのをやめたら捨てる
+async function farPath(a, b, alive) {
+  const D = hav(a, b), lim = D * 1.15 + 3000, w = 40075016 * Math.cos(a[0] * Math.PI / 180) / 2 ** FAR_Z;
+  const at = ([x, y]) => { const n = 2 ** FAR_Z; return [Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + .5) / n))) * 180 / Math.PI, (x + .5) / n * 360 - 180]; };
+  const [x1, y1] = tileXY(...a, FAR_Z), [x2, y2] = tileXY(...b, FAR_Z), m = Math.ceil((lim - D) / 2 / w) + 1, list = [];
+  if (D > 40000) { toast('測定範囲を超えたため直線距離を表示します'); return null; }
+  for (let x = Math.min(x1, x2) - m; x <= Math.max(x1, x2) + m; x++) for (let y = Math.min(y1, y2) - m; y <= Math.max(y1, y2) + m; y++) { const c = at([x, y]); if (hav(a, c) + hav(c, b) <= lim) list.push([x, y]); }
+  if (list.length > FAR_MAX) { toast('測定範囲を超えたため直線距離を表示します'); return null; }
+  const g = far = far || {node: new Map(), adj: new Map(), got: new Set()};
+  let i = 0, bad = 0;
+  await Promise.all(Array.from({length: 8}, async () => {
+    while (i < list.length && alive()) {
+      const [x, y] = list[i++], k = x + '/' + y;
+      if (g.got.has(k)) continue;
+      try {
+        const r = await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/${FAR_Z}/${x}/${y}.pbf`);
+        if (r.ok) addTile(x, y, await gunzipIfNeeded(await r.arrayBuffer()), FAR_Z, (p, q) => addEdge(p, q, g));
+        g.got.add(k);
+      } catch (e) { bad++; }
+    }
+  }));
+  if (!alive()) return null;
+  if (bad) toast('道のデータを一部読み込めませんでした');
+  const sa = snapM(a, 120, g), sb = snapM(b, 120, g);
+  return sa && sb && shortest(sa, sb, g, 3000000);
+}
 // 線が1か所目から2か所目へ道をたどって伸びる（本人の希望、2026-12-27）。終わったら長さ（m）、途中でやめたら null を返す
-const GROW_SEC = 2;
+const GROW_SEC = 5;   // 距離に関係なく5秒（本人の指定、2026-12-27）
 function growLine(pl, line, alive) {
   const at = [0]; for (let i = 1; i < line.length; i++) at.push(at[i - 1] + hav(line[i - 1], line[i]));
   const total = at[at.length - 1];
@@ -1377,7 +1409,7 @@ function growLine(pl, line, alive) {
     requestAnimationFrame(step);
   });
 }
-const MEAS_C = '#343a40';
+const MEAS_C = '#2b679a';   // なぞり再生の線と同じ青（本人の指定、2026-12-27）
 
 /* ========== 印（自宅・場所） ========== */
 const pins = new Map();   // id → {id, kind:'home'|'place', lat, lng, name, memo, photos}
@@ -1914,7 +1946,7 @@ $('hRoute').innerHTML = ICON_ROUTE;
 $('hMark').innerHTML = ICON_PIN.replace('width="16" height="16"', 'width="22" height="22"');
 // ガイドの「ボタンの意味」：上のバーと同じ絵を並べる
 $('hDist').innerHTML = ICON_DIST;
-$('gIcons').innerHTML = [[ICON_ROUTE, 'ルート'], [ICON_PIN, 'マーク'], [ICON_DIST, '距離'], [PEN, 'メモ'], [CAM, '写真']].map(([i, t]) => `<div><span>${i.replace(/width="\d+" height="\d+"/, 'width="22" height="22"')}</span>${t}</div>`).join('');
+$('gIcons').innerHTML = [[ICON_ROUTE, 'ルート'], [ICON_PIN, 'マーク'], [ICON_DIST, '距離'], [PEN, 'メモ'], [CAM, '写真']].map(([i, t]) => `<div><span>${i === ICON_DIST ? i : i.replace(/width="\d+" height="\d+"/, 'width="22" height="22"')}</span>${t}</div>`).join('');
 const pinDay = p => p.day ? p.day : p.at ? dstr(new Date(p.at)) : /^p\d{13}$/.test(p.id) ? dstr(new Date(+p.id.slice(1))) : p.kind === 'home' ? '2026-12-20' : null;
 const recDays = () => new Set([...days.keys(), ...[...pins.values()].map(pinDay).filter(Boolean)]);   // 記録のある日（ルート・メモ・写真・マークのどれか）
 const pinsOn = d => [...pins.values()].filter(p => pinDay(p) === d).length;
