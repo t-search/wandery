@@ -351,7 +351,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
   </div>
   <button id="locBtn" aria-label="現在地"><svg width="25" height="33" viewBox="0 0 24 32"><defs><linearGradient id="pgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgB)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg></button>
-  <button id="ptBtn" aria-label="目標"><i></i></button>
+  <button id="ptBtn" aria-label="ポイント"><i></i></button>
 </div>
 
 <!-- 1日の記録 -->
@@ -379,7 +379,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <button id="tList">記録</button>
   <button id="tStats">履歴</button>
   <button id="tGuide">ガイド</button>
-  <button id="tHelp" aria-label="ボタンの説明">？</button>
+  <button id="tHelp" aria-label="ボタンガイド">？</button>
 </nav>
 <div id="help"><div id="helpHit"></div><div id="helpBox"><b></b><p></p></div></div>
 
@@ -394,7 +394,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.27c';
+const VER = '2026.12.27d';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1948,7 +1948,7 @@ function setPt(ll) {
 function savePt(ll) { try { ll ? localStorage.setItem('wandery_target', JSON.stringify(ll)) : localStorage.removeItem('wandery_target'); } catch (e) {} }
 $('ptBtn').onclick = () => {
   if (ptMk) { setPt(null); return; }
-  aimPt(!ptAim); if (ptAim) toast('目標の場所をタップ');
+  aimPt(!ptAim); if (ptAim) toast('目標地点をタップ');
 };
 try { const a = JSON.parse(localStorage.getItem('wandery_target') || 'null'); if (Array.isArray(a) && a.length === 2 && a.every(Number.isFinite)) setPt(a); } catch (e) {}
 $('locBtn').onclick = () => {
@@ -2727,7 +2727,7 @@ const HELP = [
   ['#hMemo', 'メモ', 'その日のメモを書きます。'],
   ['#hPhoto,#addPh', '写真', 'その日の写真を入れます。'],
   ['#locBtn', '現在地', '今いる場所を出します。\nもう一度押すと消えます。'],
-  ['#ptBtn', '目標', '地図をタップした所に赤い丸を置きます。丸は指で動かせます。\nもう一度押すと消えます。'],
+  ['#ptBtn', 'ポイント', '地図上に目標地点を設定します'],
   ['#dayBack', '閉じる', '前の画面に戻ります。'],
   ['#dayPrev', () => inPh() ? '前の写真' : '前の記録', () => inPh() ? '場所の分かる、前の写真へ移ります。' : '記録のある、前の日へ移ります。'],
   ['#dayNext', () => inPh() ? '次の写真' : '次の記録', () => inPh() ? '場所の分かる、次の写真へ移ります。' : '記録のある、次の日へ移ります。'],
@@ -2787,7 +2787,7 @@ function helpShow(title, text, at) {
 }
 function setHelp(on) {
   $('help').classList.toggle('on', on); $('tHelp').classList.toggle('help', on);
-  if (on) helpShow('ボタンの説明', 'ボタンを押すと説明が出ます。\nもう一度［？］で終わります。');
+  if (on) helpShow('ボタンガイド', 'ボタンタップでボタンの機能を説明します');
 }
 $('tHelp').onclick = () => setHelp(true);
 $('help').onclick = e => {
