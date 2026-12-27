@@ -150,9 +150,10 @@ nav #tHelp.help{background:var(--o);color:#fff}
 #help{position:fixed;inset:0;z-index:2200;display:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 #help.on{display:block}
 #helpHit{position:absolute;display:none;border:3px solid var(--ink);border-radius:12px;pointer-events:none}
-#helpBox{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(320px,calc(100% - 28px));background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 3px 18px rgba(0,0,0,.4);pointer-events:none}
+#helpBox{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(360px,calc(100% - 20px));background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 3px 18px rgba(0,0,0,.4);pointer-events:none}
 #helpBox b{display:block;font-size:16px}
-#helpBox p{margin:4px 0 0;font-size:15px;line-height:1.5;white-space:pre-line}
+#helpBox p{margin:4px 0 0;font-size:14.5px;line-height:1.5;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+#helpBox p i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--o);margin:0 4px;vertical-align:2px}
 nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:2000}
@@ -338,7 +339,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   <!-- 操作（「操作」ボタンで開くポップアップ） -->
   <div id="pMain" class="panel">
     <div class="dateRow">
-      <button id="dateBtn" aria-label="この日の記録画面へ"></button>
+      <div id="dateBtn"></div>
     </div>
     <div class="seg" style="display:none"><button id="scDay" class="on">この日</button><button id="scAll">全期間</button></div>
     <div class="row" id="drawRow">
@@ -394,7 +395,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.27d';
+const VER = '2026.12.27e';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1736,7 +1737,7 @@ $('aimNo').onclick = () => { setPinMode(false); markEnd(); };
 /* 自分で作る種類（新規 t=null／直す） */
 function editType(t, onSaved, onCancel) {
   const cur = t ? {...t} : {id: 'c' + Date.now(), name: '', icon: 'star', color: '#f59f00'};
-  $('sheetBox').innerHTML = `<h3>${t ? 'カスタムマークを直す' : 'カスタムマーク'}</h3>
+  $('sheetBox').innerHTML = `<h3>${t ? 'カスタムマークの編集' : 'カスタムマーク'}</h3>
     <input type="text" id="tName" placeholder="名前（例：自販機）" value="${esc(cur.name)}">
     <div class="lab">絵</div><div class="pick" id="tEmo"></div>
     <div class="lab">色</div><div class="pick" id="tCol">${COLORS.map(c => `<button data-c="${c}" class="c ${c === cur.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>
@@ -1981,8 +1982,7 @@ function updateNums() {
   // 距離の表示はやめた（2026-12-20）。塗った道の長さのデータは残してある
 }
 // ルート画面の日付は選べない（2026-12-21）。日付を選ぶのは記録画面のトップと、履歴のカレンダーから
-// ルート画面の日付をタップすると、描画中のまま記録画面へ（メモ・写真を確かめる）。続けて描くなら上の［ルート］
-$('dateBtn').onclick = () => { if (!painting || allView) return; const d = curDate; setPainting(false); openDay(d); };
+// 日付は表示だけ。記録画面へは左上の × で戻る（2026-12-27）
 
 /* ========== 1日の記録（メモ・写真） ========== */
 let dayView = null;
@@ -2716,69 +2716,68 @@ $('gVer').textContent = 'ver ' + VER;
 
 /* ========== ボタンの説明（［？］。2026-12-27） ========== */
 // ［？］を押すと、各ボタンは働かず、押したボタンの説明が出る。もう一度［？］で終わり（本人の希望）
-// 新しいボタンを作ったら、ここにも1行足す：[場所, 名前, 説明]。名前・説明は関数でもよい（場面で変わる時）
+// 新しいボタンを作ったら、ここにも1行足す：[場所, 名前, 説明]。名前・説明は関数でもよい（場面で変わる時）。長い文は、折れてよい所に | を入れる
 const inPh = () => phIdx !== null || !!gMap;
 const HELP = [
   ['#tHelp', '？', ''],
-  ['#zoomNow', '倍率', '地図の倍率です。押すと17になります。'],
-  ['#hRoute', 'ルート', '歩いた道を、地図をタップして描きます。'],
-  ['#hMark', 'マーク', 'お店などのマークを地図に置きます。'],
-  ['#hDist', '距離', '地図の2か所以上をタップして、距離を測ります。\nもう一度押すと終わります。'],
-  ['#hMemo', 'メモ', 'その日のメモを書きます。'],
-  ['#hPhoto,#addPh', '写真', 'その日の写真を入れます。'],
-  ['#locBtn', '現在地', '今いる場所を出します。\nもう一度押すと消えます。'],
+  ['#zoomNow', '倍率', '地図の倍率です\nタップで17（標準倍率）になります'],
+  ['#hRoute', 'ルート', '地図をタップして|歩いたルートを描きます'],
+  ['#hMark', 'マーク', '自宅などのマークを|地図に設定できます'],
+  ['#hDist', '距離', '地図の2か所以上をタップして|距離を測定できます'],
+  ['#hMemo', 'メモ', 'メモを追加できます'],
+  ['#hPhoto,#addPh', '写真', '写真を追加できます'],
+  ['#locBtn', '現在地', '現在地を表示します'],
   ['#ptBtn', 'ポイント', '地図上に目標地点を設定します'],
-  ['#dayBack', '閉じる', '前の画面に戻ります。'],
-  ['#dayPrev', () => inPh() ? '前の写真' : '前の記録', () => inPh() ? '場所の分かる、前の写真へ移ります。' : '記録のある、前の日へ移ります。'],
-  ['#dayNext', () => inPh() ? '次の写真' : '次の記録', () => inPh() ? '場所の分かる、次の写真へ移ります。' : '記録のある、次の日へ移ります。'],
-  ['#done', '完了', '動かした場所に決めます。'],
-  ['#measUndo', '戻す', '最後の点を1つ戻します。'],
-  ['#measGo', '測定', '距離を測ります。\n3か所からは、押すたびに「2点間」（最後の2か所）と「全区間」が替わります。'],
-  ['#dateBtn', '日付', 'その日の記録画面へ移ります。\n描きかけのルートは残ります。'],
-  ['#bUndo', '戻す', () => erasing ? '消した線を1つ戻します。' : '最後の点を1つ戻します。'],
-  ['#bRedo', '進む', () => erasing ? '戻した線をもう一度消します。' : '戻した点を元に戻します。'],
-  ['#bErase', '消しゴム', 'タップした線だけを消します。\nもう一度押すと終わります。'],
-  ['#bDelDraft', '削除', '描いている途中のルートを全部消します。'],
-  ['#bFix', '決定', '描いたルートを決定します。'],
-  ['#dPlay', '再生', '歩いた順にルートをなぞります。\n長押しすると、地図が動いてルートをたどります。'],
-  ['#dPins', 'マークの数', 'その日に置いたマークの数です。\n押すと一覧が出ます。'],
-  ['#dKm', '距離', 'その日に歩いた距離です。'],
-  ['#dDel', 'オールクリア', 'その日のルート・メモ・写真を全部消します。'],
-  ['#memo', 'メモ', '押すとメモを書けます。'],
-  ['#photos img,[data-g]', '写真', () => gSel || gEdit ? '押すと写真を選びます。' : '押すと大きくなります。'],
-  ['#tMap', '地図', '自宅を真ん中にして地図を開きます。'],
-  ['#tList', '記録', '今日の記録を開きます。'],
-  ['#tStats', '履歴', 'これまでの記録・写真・マークを見ます。'],
-  ['#tGuide', 'ガイド', '使い方と、バックアップ・復元です。'],
-  ['#lsDays', 'カレンダー', 'カレンダーから、その日の記録を開きます。'],
-  ['#lsPhotos', '写真', 'これまでの写真を並べて見ます。'],
-  ['#lsPins', 'マーク', '置いたマークを種類ごとに見ます。'],
-  ['#cPrev', '前の月', '前の月のカレンダーを出します。'],
-  ['#cNext', '次の月', '次の月のカレンダーを出します。'],
-  ['.calG [data-d]', '日付', 'その日の記録を開きます。\nオレンジの点は、記録のある日です。'],
-  ['#lsAll', '踏破ルート', 'これまで歩いたルートを、全部地図に出します。'],
-  ['#ltAll', 'マークの数', '押すと、全部のマークの一覧が出ます。'],
-  ['[data-lt]', 'マークの種類', '押すと、この種類の一覧が出ます。\n長押しすると、動かして並べ替えられます。'],
-  ['#ctNew', 'カスタムマーク', '自分のマークを作ります。'],
-  ['[data-ct]', 'カスタムマーク', '名前・絵・色を直します。'],
-  ['[data-p]', 'マーク', '押すと、地図でその場所を開きます。'],
-  ['#ltBack,#dmBack', '戻る', '前の画面に戻ります。'],
-  ['#gName', 'アルバム', '見るアルバムを選びます。\n一覧で長押しすると、並べ替えられます。'],
-  ['[data-al]', 'アルバム', '押すと開きます。\n長押しすると、動かして並べ替えられます。'],
-  ['#gNew', () => gAlb ? '編集' : 'アルバムを作る', () => gAlb ? 'アルバムの名前と写真を直します。' : '名前を付けて、写真をまとめます。'],
-  ['#gSel', '「写真」に保存', '選んだ写真を、iPhone の「写真」に入れます。'],
-  ['#gAll', '全部', '写真を全部選びます。'],
-  ['#gSave', '保存', '選んだ写真を、iPhone の「写真」に入れます。'],
-  ['#gStop,#alNo', 'やめる', '何もせずに戻ります。'],
-  ['#alOk', '登録', 'アルバムの名前と写真を決めます。'],
-  ['#alDel', '削除', 'アルバムを消します。写真は残ります。'],
-  ['#bBackup', 'バックアップ', '記録を1つのファイルに保存します。'],
-  ['#bRestore', '復元', 'バックアップのファイルから記録を戻します。\n今の記録は置き換わります。'],
-  ['.brandLogo', 'T-SEARCH', 'ホームページを開きます。'],
+  ['#dayBack', '閉じる', '前の画面に戻ります'],
+  ['#dayPrev', () => inPh() ? '前の写真' : '前の記録', () => inPh() ? '前の写真を表示します' : '記録のある前の日を表示します'],
+  ['#dayNext', () => inPh() ? '次の写真' : '次の記録', () => inPh() ? '次の写真を表示します' : '記録のある次の日を表示します'],
+  ['#done', '完了', '移動した地点に決定します'],
+  ['#measUndo', '戻す', 'タップすると|測定地点が取り消されます'],
+  ['#measGo', '測定', '距離を測定します\n3か所以上はタップで|「2点間」と「全区間」が|切り替わります'],
+  ['#bUndo', '戻す', () => erasing ? '削除した区間を元に戻します' : 'タップすると|ルート地点が取り消されます'],
+  ['#bRedo', '進む', () => erasing ? '元に戻した区間を削除します' : 'タップすると取り消した|ルート地点が元に戻ります'],
+  ['#bErase', '消しゴム', 'タップした区間のルートを削除します'],
+  ['#bDelDraft', '削除', '描いているルートを全て削除します'],
+  ['#bFix', '決定', '描いたルートを決定します'],
+  ['#dPlay', '再生', 'ルートを再生します\n長押しで地図が動いて|ルートを再生します'],
+  ['#dPins', 'マークの数', '設定したマークの数です\nタップで一覧が表示されます'],
+  ['#dKm', '距離', 'ルートの距離です'],
+  ['#dDel', 'オールクリア', 'その日のルート・メモ・写真を|全て削除します'],
+  ['#memo', 'メモ', 'メモを追加できます'],
+  ['#photos img,[data-g]', '写真', () => gSel || gEdit ? 'タップで写真が選択できます' : 'タップで写真が表示されます'],
+  ['#tMap', '地図', '自宅を中心に地図を表示します'],
+  ['#tList', '記録', '今日の記録を作成します'],
+  ['#tStats', '履歴', '全記録の確認・修正・整理ができます'],
+  ['#tGuide', 'ガイド', '使用方法の解説と|データの保存・復元ができます'],
+  ['#lsDays', 'カレンダー', '日付タップで|記録の確認・修正ができます'],
+  ['#lsPhotos', '写真', '写真の確認・整理ができます'],
+  ['#lsPins', 'マーク', 'マークの確認・修正ができます'],
+  ['#cPrev', '前の月', '前の月のカレンダーを表示します'],
+  ['#cNext', '次の月', '次の月のカレンダーを表示します'],
+  ['.calG [data-d]', '日付', 'タップで記録が確認できます\n記録がある日には|●が表示されます'],
+  ['#lsAll', '踏破ルート', 'これまでに踏破した|全てのルートが確認できます'],
+  ['#ltAll', 'マーク合計', 'タップで全マークの一覧が表示されます'],
+  ['[data-lt]', b => b.textContent, b => `タップで${b.textContent}の|一覧が表示されます\n長押しで順序の変更ができます`],
+  ['#ctNew', 'カスタムマーク', 'マークを作成できます'],
+  ['[data-ct]', 'カスタムマーク', 'カスタムマークを編集します'],
+  ['[data-p]', 'マーク', 'タップで詳細画面が表示されます'],
+  ['#ltBack,#dmBack', '戻る', '前の画面に戻ります'],
+  ['#gName', () => gAlb ? 'アルバム' : '一覧', 'アルバムが選択できます\n各アルバムの長押しで|順序の変更ができます'],
+  ['[data-al]', 'アルバム', 'タップでアルバムが表示されます\n長押しで順序の変更ができます'],
+  ['#gNew', () => gAlb ? '編集' : '＋アルバム', () => gAlb ? 'アルバムの編集ができます' : 'アルバムで写真の整理ができます'],
+  ['#gSel', '「写真」に保存', '選択した写真を|端末の写真アプリに保存できます'],
+  ['#gAll', '全部', '全ての写真が選択できます'],
+  ['#gSave', '保存', '選択した写真を|端末の写真アプリに保存できます'],
+  ['#gStop,#alNo', 'やめる', '中止して前の画面に戻ります'],
+  ['#alOk', '登録', 'アルバムを登録します'],
+  ['#alDel', '削除', 'アルバムを削除します\n写真は削除されません'],
+  ['#bBackup', 'バックアップ', '今のデータを保存します'],
+  ['#bRestore', '復元', '保存したデータを復元します'],
+  ['.brandLogo', 'T-SEARCH', 'ホームページを表示します'],
 ];
 function helpShow(title, text, at) {
   const box = $('helpBox'), hit = $('helpHit'), H = innerHeight;
-  box.firstChild.textContent = title; box.lastChild.textContent = text; box.style.display = 'block';
+  box.firstChild.textContent = title; box.lastChild.innerHTML = esc(text).replace('●', '<i></i>').replaceAll('|', '<wbr>'); box.style.display = 'block';
   hit.style.display = at ? 'block' : 'none';
   if (!at) { box.style.top = Math.round((H - box.offsetHeight) / 2) + 'px'; return; }
   Object.assign(hit.style, {left: at.left - 3 + 'px', top: at.top - 3 + 'px', width: at.width + 6 + 'px', height: at.height + 6 + 'px'});
@@ -2795,7 +2794,7 @@ $('help').onclick = e => {
   if (el && el.closest('#tHelp')) { setHelp(false); return; }
   for (const [sel, t, d] of HELP) {
     const b = el && el.closest(sel); if (!b) continue;
-    const v = x => typeof x === 'function' ? x() : x;
+    const v = x => typeof x === 'function' ? x(b) : x;   // b：押したボタン
     helpShow(v(t), v(d), b.getBoundingClientRect()); return;
   }
   $('helpBox').style.display = $('helpHit').style.display = 'none';   // ボタンでない所を押したら、説明をしまう
