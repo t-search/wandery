@@ -395,7 +395,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.27e';
+const VER = '2026.12.29';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -991,7 +991,7 @@ function oppositeMarks(paths) {
 }
 // 印の付いた所だけ、進む向きの左側へずらす（日本の左側通行と同じ）。行きと帰りが2本に並ぶ
 function offsetPath(pts, m, o) {
-  const P = pts.map(q => map.latLngToLayerPoint(q)), n = P.length, out = [];
+  const P = pts.map(q => map.project(q)), n = P.length, out = [];   // 端数を丸めない（引いた倍率で線がギザギザになるため。2026-12-29）
   const nrm = j => { const a = P[j], b = P[j + 1], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy); return l ? [dy / l, -dx / l] : null; };
   for (let i = 0; i < n; i++) {
     const ns = [];
@@ -1002,7 +1002,7 @@ function offsetPath(pts, m, o) {
     if (!ns.length || l < 1e-6) { out.push(pts[i]); continue; }
     nx /= l; ny /= l;
     const k = o / (ns.length === 2 ? Math.max(.5, nx * ns[0][0] + ny * ns[0][1]) : 1);   // 角は少し外へ（最大2倍）
-    const q = map.layerPointToLatLng(L.point(P[i].x + nx * k, P[i].y + ny * k)); out.push([q.lat, q.lng]);
+    const q = map.unproject(L.point(P[i].x + nx * k, P[i].y + ny * k)); out.push([q.lat, q.lng]);
   }
   return out;
 }
@@ -1485,6 +1485,7 @@ const BASE_TYPES = [
   {id: 'shrine', name: '神社', icon: 'torii', color: '#c92a2a'},
   {id: 'temple', name: '寺', icon: 'temple', color: '#6741d9'},
   {id: 'bridge', name: '橋', icon: 'bridge', color: '#1098ad'},
+  {id: 'crossing', name: '交差点', icon: 'crossing', color: '#343a40'},
   {id: 'office', name: '会社', icon: 'office', color: '#364fc7'},
   {id: 'public', name: '公共施設', icon: 'hall', color: '#0b7285'},
   {id: 'bank', name: '銀行', icon: 'yen', color: '#846300'},
@@ -1562,6 +1563,7 @@ const ICONS = {
   factory: '<path d="M2 21V11l5 3v-3l5 3v-3l5 3V3h4v18z"/><path d="M1 21h22"/><path d="M6 17h2M11 17h2"/>',
   office: '<path d="M4 21V8h6V3h10v18z"/><path d="M2.5 21h19"/><path d="M13 7h4M13 11h4M13 15h4M6.5 12h1.5M6.5 16h1.5"/>',
   hall: '<path d="M3 9 12 3.5 21 9z"/><path d="M5.5 12v6M9.8 12v6M14.2 12v6M18.5 12v6M3 21h18"/>',   // 公共施設（2026-12-23）
+  crossing: '<rect x="1" y="6.8" width="22" height="10.4" rx="5.2"/><circle cx="6.4" cy="12" r="2.4" fill="#22b8cf" stroke="none"/><circle cx="12" cy="12" r="2.4" fill="#fcc419" stroke="none"/><circle cx="17.6" cy="12" r="2.4" fill="#ff6b6b" stroke="none"/>',   // 交差点。信号の絵、ここだけ色つき（2026-12-29、本人が決定）
   wrench: '<path d="M14.5 4a4.5 4.5 0 0 0-4.3 5.8L4 16v4h4l6.2-6.2A4.5 4.5 0 0 0 20 9.5l-2.8 2.8-3-.5-.5-3L16.5 6a4.5 4.5 0 0 0-2-2z"/>'
 };
 // マークそのものが ○ □ △ などの形になる（丸い台は付けない）。カスタムマークの絵の一番下の1行（2026-12-22）
@@ -2057,12 +2059,12 @@ const playLayer = L.layerGroup().addTo(map);
 // ▶ で動き出し（表示は ■）、■ でその場に止まる（表示は ▶）。もう一度 ▶ で止まった所から続き。終わったら ▶（2026-12-22）
 const ICON_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17L21 12z"/></svg>';
 const ICON_STOP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>';
-let playRaf = null, playStep = null, playEnd = null;   // playStep：再生の途中（止めている間も残す）
+let playRaf = null, playStep = null, playEnd = null, playDraw = null;   // playStep：再生の途中（止めている間も残す）
 function playBtn(on) { $('dPlay').innerHTML = on ? ICON_STOP : ICON_PLAY; $('dPlay').setAttribute('aria-label', on ? '止める' : '再生'); }
 function stopPlay() {   // 再生をやめて最初に戻す（別の日・別の画面へ移るときなど）
   if (playRaf) cancelAnimationFrame(playRaf);
   clearTimeout(playEnd);
-  playRaf = playStep = playEnd = null; playLayer.clearLayers(); playBtn(false);
+  playRaf = playStep = playEnd = playDraw = null; playLayer.clearLayers(); playBtn(false);
   if (follow) { const f = follow; follow = null; holdMap(false); map.setView(f.c, f.z, {animate: false}); }   // 始める前の見え方に戻す
 }
 // ▶ の長押し（0.4秒）：青い丸は画面の真ん中のまま、地図の方が流れる。倍率17で始めて、途中でも2本指で変えられる（2026-12-26）
@@ -2076,9 +2078,12 @@ function holdMap(on) {   // 流れている間は1本指では動かさず、拡
   for (const k in zoomOpt) map.options[k] = on ? 'center' : zoomOpt[k];
 }
 function startFollow() {
-  if (!playStep) { stopPlay(); playStep = makePlay(); }
-  if (!playStep) { toast('ルートは登録されていません'); return; }
-  if (!follow) { follow = {c: map.getCenter(), z: map.getZoom()}; map.setView(playStep.at(), START_Z, {animate: false}); }
+  if (!shownPaths.some(p => p.length >= 2)) { toast('ルートは登録されていません'); return; }
+  if (!playStep) stopPlay();
+  // 先に倍率を17にして、その倍率の線でなぞる（往復の2本の間隔は倍率で変わるため。2026-12-29）
+  if (!follow) { follow = {c: map.getCenter(), z: map.getZoom()}; map.setView(map.getCenter(), START_Z, {animate: false}); }
+  if (!playStep) playStep = makePlay();
+  map.setView(playStep.at(), map.getZoom(), {animate: false});
   runPlay();
 }
 function pausePlay() {   // その場で止める（続きから動かせる）
@@ -2091,6 +2096,7 @@ function runPlay() {
   if (follow) { map._stop(); holdMap(true); }
   playBtn(true); playRaf = requestAnimationFrame(playStep);
 }
+map.on('zoomend', () => { if (playDraw) playDraw(); });   // 止めている間に倍率を変えた時も、青い線を合わせる
 let playHold = null, playHeld = false;
 $('dPlay').addEventListener('pointerdown', () => {
   playHeld = false; clearTimeout(playHold);
@@ -2108,22 +2114,42 @@ $('dPlay').onclick = () => {
   runPlay();
 };
 function makePlay() {
-  const paths = shownPaths.filter(p => p.length >= 2);
+  let src = shownPaths;
+  const paths = src.filter(p => p.length >= 2);
   if (!paths.length) return null;
   // 点を1列に並べ、離れた線へ移る所（jump）は道のりに数えず、青い線も引かない
   const pts = [], brk = [], dist = [];
   const c = Math.cos(paths[0][0][0] * Math.PI / 180);
-  paths.forEach(p => p.forEach((q, j) => {
+  const fill = ps => { pts.length = brk.length = dist.length = 0; ps.forEach(p => p.forEach((q, j) => {
     const prev = pts[pts.length - 1], jump = j === 0;
     pts.push(q); brk.push(jump);
     dist.push(prev ? dist[dist.length - 1] + (jump ? 0 : Math.hypot((q[1] - prev[1]) * c * 111320, (q[0] - prev[0]) * 110540)) : 0);
-  }));
-  const total = dist[dist.length - 1] || 1;
+  })); };
+  fill(paths);
+  let total = dist[dist.length - 1] || 1;
   const runs = upto => { const r = []; for (let k = 0; k < upto; k++) { if (brk[k] || !r.length) r.push([]); r[r.length - 1].push(pts[k]); } return r; };
   const trail = L.polyline([[pts[0]]], {color: '#2b679a', weight: weight(), opacity: .95, lineCap: 'round', lineJoin: 'round', interactive: false}).addTo(playLayer);
   const dot = L.circleMarker(pts[0], {radius: 8, color: '#fff', weight: 3, fillColor: '#2b679a', fillOpacity: 1, interactive: false}).addTo(playLayer);
   let i = 1, d = 0, last = null, here = pts[0], slid = 0, w = weight();   // d：進んだ道のり（m）。動いていた時間の分だけ足す（止めている間は数えない）
+  // 倍率が変わると線が引き直されるので、青い線も新しい線に合わせる（点の数と順番は同じ。今いる所はそのまま）
+  const sync = () => {
+    if (src === shownPaths) return;
+    const ps = shownPaths.filter(p => p.length >= 2); src = shownPaths;
+    if (ps.reduce((n, p) => n + p.length, 0) !== pts.length) return;
+    const seg = dist[i] - dist[i - 1], t = seg ? Math.max(0, Math.min(1, (d - dist[i - 1]) / seg)) : 1;
+    fill(ps); total = dist[dist.length - 1] || 1;
+    d = dist[i - 1] + (dist[i] - dist[i - 1]) * t;
+    const a = pts[i - 1], b = pts[i]; here = brk[i] ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  const draw = () => {   // 青い丸と、通ってきた所の青い線
+    dot.setLatLng(here);
+    if (w !== weight()) trail.setStyle({weight: w = weight()});
+    const r = runs(i); if (!brk[i] && r.length) r[r.length - 1].push(here);
+    trail.setLatLngs(r.length ? r : [[here]]);
+  };
+  playDraw = () => { sync(); draw(); };
   const step = now => {
+    sync();
     const dt = last === null ? 0 : now - last;
     last = now;
     if (follow && zooming) { playRaf = requestAnimationFrame(step); return; }   // 指で倍率を変えている間は待つ
@@ -2132,10 +2158,7 @@ function makePlay() {
     while (i < pts.length - 1 && dist[i] < d) i++;
     const a = pts[i - 1], b = pts[i], seg = dist[i] - dist[i - 1], t = seg ? Math.max(0, Math.min(1, (d - dist[i - 1]) / seg)) : 1;
     const q = brk[i] ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];   // 離れた線へは一瞬で移る
-    here = q; dot.setLatLng(q);
-    if (w !== weight()) trail.setStyle({weight: w = weight()});
-    const r = runs(i); if (!brk[i] && r.length) r[r.length - 1].push(q);
-    trail.setLatLngs(r.length ? r : [[q]]);   // 通ってきた所は青く
+    here = q; draw();
     if (follow) {   // 丸が真ん中に来るように地図をずらす。道や地図の絵の描き足しは 40px ごとに
       const o = map.latLngToContainerPoint(q).subtract(map.getSize().divideBy(2)).round(), far = Math.abs(o.x) + Math.abs(o.y);
       if (far) { map._rawPanBy(o); map.fire('move'); slid += far; }
@@ -2144,7 +2167,7 @@ function makePlay() {
     if (d < total) playRaf = requestAnimationFrame(step);
     else { playRaf = playStep = null; playBtn(false); playEnd = setTimeout(stopPlay, 1500); }   // 終わったら ▶。青い線は少し残して消す
   };
-  return Object.assign(now => { last = null; step(now); }, {at: () => here});   // 動かし始め・続きの1コマ目は、止めていた時間を数えない
+  return Object.assign(now => { last = null; step(now); }, {at: () => { sync(); return here; }});   // 動かし始め・続きの1コマ目は、止めていた時間を数えない
 }
 function drawPhotos() {
   const day = getDay(dayView);
