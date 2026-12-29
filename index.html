@@ -179,9 +179,12 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #pMain .row button.ar{flex:.6;font-size:16px}
 .here svg{display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .pinS{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9cdf2 0,#5d9ad6 45%,#3a78b8 100%);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-#locBtn,#ptBtn{position:absolute;right:10px;top:10px;z-index:900;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
+#locBtn,#ptBtn,#pastBtn{position:absolute;right:10px;top:10px;z-index:900;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:#fff;border:2px solid rgba(0,0,0,.2);display:grid;place-items:center}
 #locBtn.on,#ptBtn.on{background:#e7f0fd;border-color:#1a73e8}
 #ptBtn{top:62px}
+#pastBtn{top:114px;color:var(--o);display:none}
+#pastBtn.show{display:grid}
+#pastBtn.on{background:var(--o);border-color:var(--o);color:#fff}
 .ptMk{display:grid;place-items:center}
 #ptBtn i{width:20px;height:20px;border-radius:50%;background:#e03131}
 /* 目標を置く場所を選ぶ間は、マークや丸の上でもタップした所に置けるように */
@@ -353,6 +356,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
   </div>
   <button id="locBtn" aria-label="現在地"><svg width="25" height="33" viewBox="0 0 24 32"><defs><linearGradient id="pgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgB)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg></button>
   <button id="ptBtn" aria-label="ポイント"><i></i></button>
+  <button id="pastBtn" aria-label="踏破ルート"></button>
 </div>
 
 <!-- 1日の記録 -->
@@ -395,7 +399,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.29';
+const VER = '2026.12.29b';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -800,10 +804,20 @@ const noOf = l => l.no || 0;
 // 番号ごとに分けて、それぞれをつながる順に並べる → [[線のまとまり, …], …]
 const walks = ls => [...new Set(ls.map(noOf))].sort((a, b) => a - b).map(n => chainOrder(ls.filter(l => noOf(l) === n)));
 const LINE = (w, draft) => ({color: draft ? PALE : ORANGE, weight: w, opacity: draft ? 1 : .85, lineCap: 'round', lineJoin: 'round', interactive: false, ...(draft ? {pane: 'draft', renderer: draftRenderer} : {renderer})});
+let past = false;   // 記録画面・ルート画面で踏破ルートも出しているか
+const pastOn = () => view === 'day' ? phIdx === null : view === 'map' && painting;   // ボタンを出す画面
+const PAST_C = '#2f9e44', PAST_O = .55;
+map.createPane('past').style.cssText = `z-index:390;opacity:${PAST_O}`;   // 何度歩いた道も濃くならないよう、まとめて薄くする
+const pastRenderer = L.canvas({padding: .5, pane: 'past'});
 let shownPaths = [];   // いま地図に出しているその日の線（なぞり再生で使う）
 function render() {
   paintLayer.clearLayers(); shownPaths = [];
   const w = weight(), ids = new Set();
+  if (past && (view === 'day' || painting)) {   // 記録画面・ルート画面の［踏破ルート］：ほかの日のルートを、その日の線の下に敷く（2026-12-29）
+    const st = {...LINE(w), color: PAST_C, opacity: 1, pane: 'past', renderer: pastRenderer}, old = new Set();
+    for (const d of days.values()) { if (d.date === (view === 'day' ? dayView : curDate)) continue; (d.segIds || []).forEach(i => old.add(i)); (d.lines || []).forEach(l => { const q = routePts(l); if (q && q.length >= 2) L.polyline(q, st).addTo(paintLayer); }); }
+    for (const id of old) { const sg = segs.get(id); if (sg) L.polyline(sg.pts, st).addTo(paintLayer); }
+  }
   for (const d of visibleDays()) {
     d.segIds.forEach(i => ids.add(i));
     const ls = walks((d.lines || []).filter(l => !(rd && l.id === rd.id))).flat(2);   // 歩いた順（なぞり再生もこの順）
@@ -1949,6 +1963,7 @@ function setPt(ll) {
   savePt(ll); aimPt(false);
 }
 function savePt(ll) { try { ll ? localStorage.setItem('wandery_target', JSON.stringify(ll)) : localStorage.removeItem('wandery_target'); } catch (e) {} }
+$('pastBtn').onclick = () => { past = !past; tabs(); render(); };
 $('ptBtn').onclick = () => {
   if (ptMk) { setPt(null); return; }
   aimPt(!ptAim); if (ptAim) toast('目標地点をタップ');
@@ -2059,6 +2074,9 @@ const playLayer = L.layerGroup().addTo(map);
 // ▶ で動き出し（表示は ■）、■ でその場に止まる（表示は ▶）。もう一度 ▶ で止まった所から続き。終わったら ▶（2026-12-22）
 const ICON_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17L21 12z"/></svg>';
 const ICON_STOP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>';
+// 踏破ルートの絵：日本列島（本物の海岸線を簡単にしたもの。2026-12-29、本人が決定）
+const ICON_JP = '<svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width=".25" stroke-linejoin="round" aria-hidden="true"><path d="M2.43 21.85L2.55 21.72L2.54 21.98L2.76 21.94L3.14 21.13L2.90 21.29L2.79 21.21L3.09 20.87L2.61 20.23L2.48 20.35L2.60 20.61L2.45 20.74L2.75 20.77L2.77 21.06L2.52 21.21L2.57 20.94L2.42 20.88L2.02 21.28L2.00 21.00L2.04 21.03L2.11 21.00L1.78 20.64L1.99 20.33L1.77 20.28L1.76 19.96L1.59 20.23L1.46 20.25L1.57 19.82L1.59 19.96L1.89 19.88L2.08 20.03L2.11 19.63L2.35 19.80L2.58 19.45L2.66 19.59L2.81 19.54L2.67 19.43L2.89 19.34L2.91 19.13L3.29 18.99L3.48 19.08L3.41 18.45L3.63 18.31L3.50 18.28L3.55 18.19L3.79 18.30L4.09 18.23L4.36 17.84L4.67 17.76L5.67 16.82L5.67 16.58L6.26 16.31L6.57 16.36L6.48 16.47L6.67 16.55L6.87 16.42L7.65 16.42L8.11 16.20L8.61 16.24L8.99 16.02L9.10 16.17L9.10 16.22L9.05 16.22L8.96 16.37L8.96 16.41L9.03 16.31L9.13 16.48L9.30 16.31L9.39 16.49L9.55 16.40L9.54 16.51L9.62 16.36L9.73 16.43L9.76 16.42L9.73 16.25L9.96 16.27L10.00 16.05L10.07 16.21L9.93 15.68L10.13 15.25L10.51 14.98L10.91 14.38L10.96 14.06L10.84 13.80L10.95 13.45L11.71 13.20L11.58 13.55L11.11 13.80L11.33 13.85L11.14 13.83L11.09 13.92L11.34 13.86L11.26 14.29L11.68 14.43L11.82 14.15L12.83 13.76L13.23 13.44L13.65 12.68L14.27 12.28L15.15 9.98L15.12 9.45L14.97 9.34L14.79 9.41L14.71 9.21L14.95 9.17L15.11 8.76L14.92 8.18L15.42 7.87L15.54 7.12L15.91 7.24L16.03 7.81L16.20 7.73L16.22 7.52L16.58 7.73L16.73 7.30L16.64 7.12L16.07 7.32L16.26 6.64L16.72 6.97L16.98 6.85L16.94 8.06L17.43 8.73L17.67 9.54L17.60 9.84L17.69 9.73L17.76 9.91L17.61 10.04L17.74 10.03L17.54 10.26L17.66 10.23L17.46 10.56L17.56 10.63L17.42 10.62L17.50 10.70L17.29 10.90L17.18 10.80L17.25 11.03L17.14 10.99L17.10 11.31L16.96 11.34L17.06 11.39L17.05 11.99L16.84 11.76L16.59 11.91L16.49 11.81L16.31 12.21L16.44 13.26L16.36 14.06L16.13 14.22L15.82 15.20L16.22 16.15L15.73 16.38L15.59 17.00L15.26 17.11L15.01 17.44L14.79 17.36L14.91 17.30L14.93 16.92L14.80 16.78L15.22 16.39L15.08 16.21L14.85 16.35L14.80 16.24L14.84 16.46L14.64 16.54L14.78 16.88L14.69 17.07L14.52 16.80L14.01 16.91L13.92 17.20L14.01 17.47L13.62 17.95L13.48 17.80L13.51 17.33L13.55 17.24L13.62 17.26L13.67 17.25L13.69 17.22L13.50 17.09L13.28 17.12L13.00 17.43L12.83 17.96L12.01 17.82L11.28 17.98L11.34 17.84L11.55 17.81L11.67 17.73L11.68 17.65L11.30 17.66L11.20 17.50L11.17 17.78L11.05 17.68L11.09 17.18L10.88 17.26L10.68 17.92L11.15 18.09L11.14 18.47L10.86 18.46L10.85 18.43L10.89 18.37L10.88 18.36L10.38 18.63L10.25 18.80L10.34 18.96L10.10 19.13L9.93 19.60L9.68 19.84L9.27 19.65L9.12 19.45L9.20 19.38L8.77 19.11L8.94 18.68L8.79 18.44L9.18 18.13L9.14 17.77L8.78 17.91L8.38 17.67L7.98 17.68L7.68 17.95L7.47 17.93L7.19 18.26L7.04 18.04L6.51 18.38L6.55 18.30L6.50 18.28L6.27 18.29L5.89 18.42L5.57 18.60L5.63 18.73L5.55 18.85L5.34 18.50L5.48 18.43L5.50 18.65L5.51 18.38L5.32 18.34L5.16 18.51L5.11 18.98L5.30 19.07L5.54 18.94L5.34 19.17L5.13 19.15L5.04 18.99L5.07 19.17L4.93 19.29L5.02 19.12L4.70 18.94L4.64 19.03L4.59 18.83L4.15 18.95L4.09 18.84L3.93 19.05L3.64 18.83L3.54 19.19L3.71 19.52L4.13 19.60L4.25 19.42L4.44 19.45L4.54 19.79L4.23 19.96L4.25 20.10L4.75 20.10L4.63 20.33L4.88 20.35L4.78 20.59L4.98 20.65L4.48 21.24L4.03 23.20L3.70 23.04L3.61 23.20L3.76 23.34L3.15 23.80L3.33 23.24L3.06 22.83L3.28 22.87L3.36 22.72L3.19 22.60L3.10 22.65L2.98 23.01L3.13 23.49L2.58 23.39L2.44 23.11L2.65 23.09L2.73 22.78L2.52 22.50L2.57 22.07zM14.80 5.43L14.93 4.84L15.34 4.58L15.49 4.66L15.76 4.32L15.51 3.95L15.54 3.76L15.74 3.69L16.12 3.98L16.40 3.91L16.59 4.07L16.92 3.77L16.80 3.13L17.18 2.80L17.39 1.64L17.11 0.68L17.20 0.32L17.40 0.39L17.55 0.20L18.94 1.77L19.65 2.27L20.53 2.49L20.68 2.75L21.23 2.79L21.94 2.13L21.59 3.08L21.94 3.35L21.76 3.30L22.00 3.83L22.55 3.68L22.23 3.85L22.17 4.04L21.69 4.08L21.72 4.19L21.46 4.34L21.24 4.22L21.21 4.42L20.56 4.31L20.12 4.52L19.44 5.26L19.26 6.06L17.42 4.95L16.95 4.98L16.38 5.45L16.00 4.99L15.71 4.98L15.47 5.51L15.80 5.74L16.08 5.73L16.62 6.25L16.34 6.41L15.92 6.23L15.35 6.91L15.08 6.66L15.25 5.93zM5.66 20.92L5.78 20.68L5.50 20.71L5.48 20.47L5.35 20.50L5.50 20.33L5.36 20.21L5.50 20.26L5.55 20.11L5.34 20.03L5.39 19.80L4.88 19.98L5.70 19.40L6.01 18.71L6.13 18.70L6.32 19.03L6.84 18.93L6.97 18.61L6.86 18.48L7.04 18.53L7.33 18.27L7.60 18.26L7.99 18.57L8.25 18.52L8.19 18.90L8.39 19.19L7.83 19.61L7.66 20.15L7.34 19.75L6.92 19.70L6.49 19.95L6.44 20.29L6.15 20.57L6.18 20.99zM12.80 12.70L12.98 12.48L12.83 12.46L12.85 12.28L13.20 11.88L13.10 12.27L13.28 12.29L13.19 12.55zM2.37 21.92L2.33 21.29L2.56 21.27L2.57 21.42L2.90 21.30L2.75 21.66L2.65 21.50zM1.34 18.76L1.29 18.37L1.33 18.43L1.41 18.36L1.32 18.33L1.44 17.86L1.61 17.76L1.56 18.40zM8.26 18.45L8.47 18.15L8.71 17.92L8.58 18.24L8.65 18.49L8.36 18.61z"/></svg>';
+$('pastBtn').innerHTML = ICON_JP;
 let playRaf = null, playStep = null, playEnd = null, playDraw = null;   // playStep：再生の途中（止めている間も残す）
 function playBtn(on) { $('dPlay').innerHTML = on ? ICON_STOP : ICON_PLAY; $('dPlay').setAttribute('aria-label', on ? '止める' : '再生'); }
 function stopPlay() {   // 再生をやめて最初に戻す（別の日・別の画面へ移るときなど）
@@ -2454,7 +2472,7 @@ function renderList() {
     cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${rec.has(ds) ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
   }
   const isNow = calMonth >= t.slice(0, 7);
-  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><button class="item" id="lsAll" style="margin-top:14px;background:var(--o);border-color:var(--o);color:#fff"><div class="d" style="display:flex;align-items:center;gap:8px">${ICON_ROUTE}踏破ルート</div><span class="m" style="color:#fff">›</span></button>`;
+  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><button class="item" id="lsAll" style="margin-top:14px;background:var(--o);border-color:var(--o);color:#fff"><div class="d" style="display:flex;align-items:center;gap:8px">${ICON_JP.replace(/width="36" height="36"/, 'width="30" height="30" style="margin:-5px 0"')}踏破ルート</div><span class="m" style="color:#fff">›</span></button>`;
   $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
   const mv = n => { const x = new Date(cy, cm - 1 + n, 1); calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; renderList(); };
   $('cPrev').onclick = () => mv(-1); $('cNext').onclick = () => mv(1);
@@ -2687,7 +2705,7 @@ $('restoreIn').onchange = async e => {
 let view = 'map';
 // 下のタブの色：日付画面・日付ルート画面は、記録タブから来たら「記録」、履歴のカレンダーから来たら「履歴」
 function tabs() {
-  markSel();
+  markSel(); $('pastBtn').classList.toggle('show', pastOn()); $('pastBtn').classList.toggle('on', past);
   const dayCtx = view === 'day' || (view === 'map' && painting);
   $('dayBack').classList.toggle('on', allView || !!meas || !!gMap || !!pinBack || (view === 'day' && (listFrom || phIdx !== null)) || (view === 'map' && painting));
   $('dayNav').classList.toggle('on', !!gMap || view === 'day' && (listFrom || phIdx !== null));
@@ -2710,6 +2728,7 @@ function show(v) {
   $('pStats').classList.toggle('hide', v !== 'stats');
   $('pGuide').classList.toggle('hide', v !== 'guide');
   if (v !== 'day') dayView = null;
+  if (v === 'stats' || v === 'guide') past = false;   // 踏破ルートは、記録画面とルート画面の行き来（マークを置く間も）では出したまま。ほかのタブへ移ったら消す
   render();
   if (v === 'map') { updateNums(); setTimeout(() => map.invalidateSize(), 0); }
   if (v === 'stats') { sawLog = true; listKind = 'days'; listType = null; renderStats(); }   // 履歴はどこから開いてもカレンダー（2026-12-21）
@@ -2720,7 +2739,7 @@ let sawLog = false;
 // ほかのタブへ移ったら、履歴は最初の形（今月のカレンダー、写真は［一覧］）に戻す（2026-12-25）
 const logReset = () => { calMonth = today().slice(0, 7); gAlb = null; };
 $('tMap').onclick = () => {
-  const stay = view === 'map' && !painting && !sawLog; sawLog = false;   // もう地図画面にいる時（マークを置いている途中も）は動かさない
+  const stay = view === 'map' && !painting && !sawLog; sawLog = past = false;   // もう地図画面にいる時（マークを置いている途中も）は動かさない
   listFrom = false; logReset(); setPainting(false); show('map');
   if (!stay) setTimeout(() => { const h = home(); if (h) map.setView([h.lat, h.lng], START_Z, {animate: false}); }, 0);
 };
@@ -2762,6 +2781,7 @@ const HELP = [
   ['#bErase', '消しゴム', 'タップした区間のルートを削除します'],
   ['#bDelDraft', '削除', '描いているルートを全て削除します'],
   ['#bFix', '決定', '描いたルートを決定します'],
+  ['#pastBtn', '踏破ルート', 'これまでに踏破した道を|緑で表示します'],
   ['#dPlay', '再生', 'ルートを再生します\n長押しで地図が動いて|ルートを再生します'],
   ['#dPins', 'マークの数', '設定したマークの数です\nタップで一覧が表示されます'],
   ['#dKm', '距離', 'ルートの距離です'],
