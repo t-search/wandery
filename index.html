@@ -184,8 +184,18 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #ptBtn{top:62px}
 #pastBtn{top:114px;color:var(--o);display:none}
 #pastBtn.show{display:grid}
-#lsAll .jp{width:36px;height:36px;margin:-7px 0;border-radius:10px;background:#fff;color:var(--o);display:grid;place-items:center}
+#lsAll .jp,#lsRec .jp{width:36px;height:36px;margin:-7px 0;border-radius:10px;background:#fff;color:var(--o);display:grid;place-items:center}
 #pastBtn.on{color:#2f9e44}
+#rcBack{width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:var(--g);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);display:grid;place-items:center}
+.rcH{position:sticky;top:-12px;z-index:5;background:#f6f7f5;margin:-12px -14px 0;padding:10px 10px 8px}   /* スクロールしても × が残る */
+.rcT{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--o);color:#fff;font-weight:700;font-size:14px;padding:6px 14px;border-radius:20px;white-space:nowrap}   /* 踏破ルートの上の帯（#banner）と同じ形 */
+.rcY{font-size:14px;color:var(--sub);margin:12px 2px 6px}
+.rcM{display:grid;grid-template-columns:44px 1fr auto 8px;width:100%;min-height:0;color:var(--ink);font-size:16px;font-weight:400;text-align:left;align-items:center;gap:6px 8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rcM i{display:block;height:8px;min-width:4px;border-radius:4px;background:var(--o)}
+.rcM b+div+b{text-align:right;min-width:78px}
+.rcM span{font-size:14px;color:var(--sub)}
+.rcM span+span{grid-column:2/4;text-align:right}
+.rcM em{grid-area:1/4/3/5;font-style:normal;color:var(--sub)}
 .ptMk{display:grid;place-items:center}
 #ptBtn i{width:20px;height:20px;border-radius:50%;background:#e03131}
 /* 目標を置く場所を選ぶ間は、マークや丸の上でもタップした所に置けるように */
@@ -219,7 +229,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 #dayNav.on{display:flex}
 #dayNav button{width:60px;height:44px;min-height:0;padding:0;border-radius:12px;background:var(--g);color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);display:grid;place-items:center}
 #dayNav button:disabled{opacity:1;background:#b9c4cc}
-@media(max-width:350px){#banner{font-size:12px;padding:6px 10px}}
+@media(max-width:350px){#banner,.rcT{font-size:12px;padding:6px 10px}}
 .pinH{width:30px;height:30px;border-radius:8px;background:var(--g);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center}
 .pinP{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center;font-size:16px;line-height:1}
 .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
@@ -400,7 +410,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.30b';
+const VER = '2026.12.30c';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -789,10 +799,11 @@ const renderer = L.canvas({padding: .5});
 const paintLayer = L.layerGroup().addTo(map);
 const weight = () => { const z = map.getZoom(); return z >= 18 ? 9 : z >= 17 ? 7 : z >= 16 ? 6 : z >= 15 ? 5 : z >= 13 ? 4 : 3; };
 // 地図に出すルート：ふだんは出さない（マークだけ）。ルート中は「この日」か「全期間」、記録の1日を開いたときはその日
-let scope = 'day', allView = false;   // allView：履歴の「全期間のルートを地図で見る」
+let scope = 'day', allView = false;   // 踏破レコードの月から開いた時は {m: '2026-12', top: 一覧の位置}。 allView：履歴の「全期間のルートを地図で見る」
+const allDays = () => [...days.values()].filter(d => !allView.m || d.date.startsWith(allView.m));   // 踏破ルートに出す日
 function visibleDays() {
   if (view === 'day' && dayView) return [getDay(dayView)];
-  if (allView) return [...days.values()];
+  if (allView) return allDays();
   if (painting) return scope === 'all' ? [...days.values()] : [getDay(curDate)];
   return [];
 }
@@ -2032,6 +2043,7 @@ function navBtns() {
 const ICON_PIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="4.2"/></svg>';
 // 履歴の上の3つのボタンの頭に付ける絵（2026-12-25）
 const ICON_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg>';
+const ICON_REC = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 19v-5M12 19V9M19 19V5"/></svg>';
 const segI = i => i.replace(/width="\d+" height="\d+"/, 'width="18" height="18"');
 // ルートの絵：曲がりくねった道
 const ICON_ROUTE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M8 18.5h8a3.25 3.25 0 0 0 0-6.5H8a3.25 3.25 0 0 1 0-6.5h8"/></svg>';
@@ -2431,6 +2443,19 @@ $('dDel').onclick = async () => {
 let pinBack = null;   // {id: 選んだマーク, type: 見ていた種類, top: 一覧の位置}
 const markSel = () => { for (const [k, m] of marks) m.getElement()?.classList.toggle('sel', !!pinBack && pinBack.id === k); };   // 選んだマークだけオレンジの枠
 let dayMarks = null;   // その日のマークの一覧を出している時 {d: 日付, from: カレンダーから開いた記録画面か}（2026-12-24）
+// ルートを記録した日ごとの長さ（0.1km 単位）。各日の記録に出る長さと同じ数なので、足した合計も画面どうしで合う
+const dayKs = () => [...days.values()].map(d => ({d: d.date, k: Math.round(parseFloat(kmText(d)) * 10)})).filter(x => x.k > 0);
+// 踏破レコード：月ごとの日数と距離、歩いた日1日あたりの平均。新しい月が上（2026-12-30）
+function recHtml() {
+  const ms = new Map();
+  for (const {d, k} of dayKs()) { const m = d.slice(0, 7), v = ms.get(m) || {n: 0, k: 0}; v.n++; v.k += k; ms.set(m, v); }
+  const max = Math.max(...[...ms.values()].map(v => v.k)); let y = '', h = '';
+  for (const [m, v] of [...ms].sort((a, b) => a[0] < b[0] ? 1 : -1)) {
+    if (m.slice(0, 4) !== y) { y = m.slice(0, 4); h += `<div class="rcY">${y}年</div>`; }
+    h += `<button class="rcM" data-m="${m}"><b>${+m.slice(5)}月</b><div><i style="width:${(v.k / max * 100).toFixed(1)}%"></i></div><b>${(v.k / 10).toFixed(1)}km</b><span>${v.n}日</span><span>平均 ${(v.k / 10 / v.n).toFixed(1)}km</span><em>›</em></button>`;
+  }
+  return `<div class="rcH"><button id="rcBack" aria-label="閉じる">${$('dayBack').innerHTML}</button><div class="rcT">踏破レコード</div></div>` + (h || '<p class="empty" style="margin-top:20px">まだルートがありません</p>');
+}
 let listFrom = false, listKind = 'days', listType = null, calMonth = today().slice(0, 7);
 // 一覧のマークをタップ：地図でその場所と詳細を出す。左上の × で元の一覧へ
 function wirePins() {
@@ -2464,6 +2489,7 @@ function renderList() {
     wirePins();
     wireSeg(); return;
   }
+  if (listKind === 'rec') { $('pList').innerHTML = recHtml(); $('rcBack').onclick = () => { listKind = 'days'; renderList(); }; $('pList').querySelectorAll('[data-m]').forEach(b => b.onclick = () => showAll(b.dataset.m)); return; }   // 踏破ルートと同じに、上のタブは出さず × で閉じる
   // カレンダー：今日に印、記録のある日に点。日をタップするとその日の詳細
   const [cy, cm] = calMonth.split('-').map(Number), first = new Date(cy, cm - 1, 1), nd = new Date(cy, cm, 0).getDate(), t = today();
   const rec = recDays();   // マークだけの日にも点（2026-12-24）
@@ -2474,7 +2500,8 @@ function renderList() {
     cells += `<button data-d="${ds}" class="${ds === t ? 'today' : ''} ${rec.has(ds) ? 'has' : ''}" ${ds > t ? 'disabled' : ''}><span>${d}</span><i></i></button>`;
   }
   const isNow = calMonth >= t.slice(0, 7);
-  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><button class="item" id="lsAll" style="margin-top:14px;background:var(--o);border-color:var(--o);color:#fff"><div class="d" style="display:flex;align-items:center;gap:8px"><span class="jp">${ICON_JP.replace(/width="36" height="36"/, 'width="30" height="30"')}</span>踏破ルート</div><span class="m" style="color:#fff">›</span></button>`;
+  $('pList').innerHTML = segBar + `<div class="cal"><div class="calH"><button id="cPrev" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button id="cNext" aria-label="次の月" ${isNow ? 'disabled' : ''}>›</button></div><div class="calG">${cells}</div></div><button class="item" id="lsAll" style="margin-top:14px;background:var(--o);border-color:var(--o);color:#fff"><div class="d" style="display:flex;align-items:center;gap:8px"><span class="jp">${ICON_JP.replace(/width="36" height="36"/, 'width="30" height="30"')}</span>踏破ルート</div><span class="m" style="color:#fff">›</span></button><button class="item" id="lsRec" style="background:var(--o);border-color:var(--o);color:#fff"><div class="d" style="display:flex;align-items:center;gap:8px"><span class="jp">${ICON_REC}</span>踏破レコード</div><span class="m" style="color:#fff">›</span></button>`;
+  $('lsRec').onclick = () => { listKind = 'rec'; renderList(); $('pStats').scrollTop = 0; };
   $('pList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { listFrom = true; openDay(b.dataset.d); });
   const mv = n => { const x = new Date(cy, cm - 1 + n, 1); calMonth = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; renderList(); };
   $('cPrev').onclick = () => mv(-1); $('cNext').onclick = () => mv(1);
@@ -2599,7 +2626,7 @@ function wireSeg() {
   $('lsDays').onclick = () => { listKind = 'days'; renderList(); };
   $('lsPins').onclick = () => { listKind = 'pins'; listType = null; renderList(); };
   $('lsPhotos').onclick = () => { listKind = 'photos'; listType = null; gAlb = gEdit = null; renderList(); };
-  if ($('lsAll')) $('lsAll').onclick = showAll;   // 全期間のルートは地図で開く（左上の × で履歴のカレンダーに戻る）
+  if ($('lsAll')) $('lsAll').onclick = () => showAll();   // 全期間のルートは地図で開く（左上の × で履歴のカレンダーに戻る）
 }
 
 /* ========== 履歴 ========== */
@@ -2612,12 +2639,13 @@ function renderStats() {
 $('bBackup').onclick = backup;
 $('bRestore').onclick = () => $('restoreIn').click();
 let allText = '';   // 踏破ルートの上に出す「〇日　〇km」
-function showAll() {
-  show('map'); allView = true; tabs(); render();
+function showAll(mon) {   // mon があればその月だけ（2026-12-30）
+  const top = $('pStats').scrollTop;
+  show('map'); allView = mon ? {m: mon, top} : true; tabs(); render();
   // ルートのある日の数と、その長さの合計。各日の記録に出る長さ（0.1km 単位）を足す（2026-12-24）
-  const ks = [...days.values()].map(d => Math.round(parseFloat(kmText(d)) * 10)).filter(x => x > 0);
-  allText = `踏破ルート　${ks.length}日　${(ks.reduce((a, b) => a + b, 0) / 10).toFixed(1)}km`; measMsg(allText); hdr();
-  const pts = [...days.values()].flatMap(d => d.segIds.flatMap(id => segs.get(id)?.pts || []).concat((d.lines || []).flatMap(l => l.pts)));
+  const ks = dayKs().filter(x => !mon || x.d.startsWith(mon)).map(x => x.k);
+  allText = `${mon ? `${mon.slice(0, 4)}年${+mon.slice(5)}月` : '踏破ルート'}　${ks.length}日　${(ks.reduce((a, b) => a + b, 0) / 10).toFixed(1)}km`; measMsg(allText); hdr();
+  const pts = allDays().flatMap(d => d.segIds.flatMap(id => segs.get(id)?.pts || []).concat((d.lines || []).flatMap(l => l.pts)));
   setTimeout(() => { if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30], maxZoom: 17}); else toast('まだルートがありません'); }, 0);
 }
 // 左上の ×：ルート画面では記録画面へ（描きかけは残る）、履歴から開いた記録画面と全ルートではカレンダーへ（2026-12-22）
@@ -2630,6 +2658,7 @@ $('dayBack').onclick = () => {
     if (b.day) { openDayMarks(b.day.d, b.day.from, b.top); return; }
     show('stats'); listKind = 'pins'; listType = b.type; renderStats(); $('pStats').scrollTop = b.top; return;
   }
+  if (allView.m) { const t = allView.top; show('stats'); listKind = 'rec'; renderStats(); $('pStats').scrollTop = t; return; }   // 月の踏破ルート → 踏破レコード
   if (allView || !painting) { show('stats'); return; }
   if (working) return;
   const d = curDate; setPainting(false); openDay(d);
@@ -2771,7 +2800,7 @@ const HELP = [
   ['#hPhoto,#addPh', '写真', '写真を追加できます'],
   ['#locBtn', '現在地', '現在地を表示します'],
   ['#ptBtn', 'ポイント', '地図上に目標地点を設定します'],
-  ['#dayBack', '閉じる', '前の画面に戻ります'],
+  ['#dayBack,#rcBack', '閉じる', '前の画面に戻ります'],
   ['#dayPrev', () => inPh() ? '前の写真' : '前の記録', () => inPh() ? '前の写真を表示します' : '記録のある前の日を表示します'],
   ['#dayNext', () => inPh() ? '次の写真' : '次の記録', () => inPh() ? '次の写真を表示します' : '記録のある次の日を表示します'],
   ['#done', '完了', '移動した地点に決定します'],
@@ -2800,6 +2829,8 @@ const HELP = [
   ['#cNext', '次の月', '次の月のカレンダーを表示します'],
   ['.calG [data-d]', '日付', 'タップで記録が確認できます\n記録がある日には|●が表示されます'],
   ['#lsAll', '踏破ルート', 'これまでに踏破した|全てのルートが確認できます'],
+  ['.rcM', '月の記録', 'タップでその月の|踏破ルートが表示されます'],
+  ['#lsRec', '踏破レコード', '月ごとの日数・距離・平均が|確認できます'],
   ['#ltAll', 'マーク合計', 'タップで全マークの一覧が表示されます'],
   ['[data-lt]', b => b.textContent, b => `タップで${b.textContent}の|一覧が表示されます\n長押しで順序の変更ができます`],
   ['#ctNew', 'カスタムマーク', 'マークを作成できます'],
