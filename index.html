@@ -30,9 +30,6 @@ header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
 @media(max-width:350px){header{gap:4px!important}header .hb{padding:0 4px!important}header #hDist{padding:0 1px!important}}
 header{gap:6px}
 header h1{white-space:nowrap}
-.gIc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 18px;font-size:14px;text-align:center}
-.gIc span{display:flex;align-items:center;justify-content:center;width:38px;height:28px;margin:0 auto 4px;border-radius:8px;background:var(--o);color:#fff}
-.gIc svg{display:block}
 
 #mapWrap{flex:1;min-height:0;position:relative}
 #mapWrap.hide{display:none}
@@ -134,7 +131,7 @@ header h1{white-space:nowrap}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ver{text-align:center;color:var(--sub);font-size:13px;margin-top:16px}
 .gH{font-size:18px;margin:4px 0 8px;color:var(--g)}
-.gBody{line-height:1.7;font-size:15px}
+.gBody{line-height:1.7;font-size:15px;line-break:strict}
 .gFoot{text-align:center}
 /* T-SEARCH ボタン：ほかのアプリ（Pick Pon・Piece Letter・Pack View・配当アウトルック）と同じ形 */
 .brandLogo{text-decoration:none;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:12px;display:block;width:fit-content;margin:40px auto 8px;padding:5.85px 16px 6.85px;font-family:Arial,Helvetica,sans-serif;font-weight:700;line-height:1;-webkit-tap-highlight-color:transparent}
@@ -152,7 +149,7 @@ nav #tHelp.help{background:var(--o);color:#fff}
 #helpHit{position:absolute;display:none;border:3px solid var(--ink);border-radius:12px;pointer-events:none}
 #helpBox{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(360px,calc(100% - 20px));background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 3px 18px rgba(0,0,0,.4);pointer-events:none}
 #helpBox b{display:block;font-size:16px}
-#helpBox p{margin:4px 0 0;font-size:14.5px;line-height:1.5;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+#helpBox p{margin:4px 0 0;font-size:14.5px;line-height:1.5;white-space:pre-line;line-break:strict}
 #helpBox p i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--o);margin:0 4px;vertical-align:2px}
 nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 
@@ -247,9 +244,13 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 .sortG button.lift{position:relative;z-index:5;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35);outline:3px solid var(--o);outline-offset:-3px}
 .gT{font-size:16px;margin:16px 0 8px}
 .gL{margin:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
-.gL dt{font-weight:700}
-.gL dd{margin:2px 0 12px}
-.gL dd:last-child{margin-bottom:0}
+.gN{padding-left:34px}
+.gU{padding-left:28px;list-style:"・"}
+.gU li::marker{font-weight:700;color:var(--o)}
+.gN li+li,.gU li+li{margin-top:10px}
+.gI{display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;margin:0 3px;border-radius:6px;background:var(--o);color:#fff;vertical-align:-4px}
+.gI svg{width:15px;height:15px}
+.gN li::marker{font-weight:700;color:var(--o)}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px 9px;padding:5px;margin:0 -5px 3px}
 .pick button{width:40px;height:40px;min-height:0;padding:0;font-size:20px;background:#eef1ee;border-radius:10px}
 /* 選んだもの：白いすき間＋濃い輪（どの色の上でも見分けられる）（2026-12-22） */
@@ -381,12 +382,16 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <div id="pStats" class="page hide"></div>
 <div id="pGuide" class="page hide">
   <h2 class="gH">ガイド</h2>
-  <div class="gBody" id="gBody"><h3 class="gT">ボタンの意味</h3>
-    <div class="gIc" id="gIcons"></div>
-    <h3 class="gT">長押しでできること</h3>
-    <dl class="gL"><dt>ルートを描く時</dt><dd>前の点から直線で結ぶ<br>（タップは道に沿って結ぶ）</dd>
-    <dt>履歴のマーク</dt><dd>動かして並べ替え</dd></dl></div>
-  <div class="row" style="margin-top:14px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
+  <div class="gBody" id="gBody"><h3 class="gT">ここから始めましょう</h3>
+    <ol class="gL gN"><li><b>自宅を設定</b><br>地図タブのマークボタン<span class="gI" id="gIMark"></span>から自宅を選択し地図をタップしてみてください</li>
+    <li><b>散歩の記録</b><br>記録タブのルートボタン<span class="gI" id="gIRoute"></span>から地図をタップしてみてください</li>
+    <li><b>履歴の確認</b><br>履歴タブではルートや写真、マークを確認・修正・整理できます</li>
+    <li><b>操作に迷ったら</b><br>？タブから操作ボタンをタップしてみてください</li></ol>
+    <h3 class="gT">便利機能</h3>
+    <ul class="gL gU"><li>ルート画面で地図上の道路外にルートを作りたい場合にはタップの代わりに長押ししてください</li>
+    <li>写真画面の<b>「写真」に保存</b>から端末に写真を保存できます</li>
+    <li>データ保存のため以下のバックアップボタンで端末にデータを保存してください</li></ul></div>
+  <div class="row" style="margin-top:51px"><button class="light" id="bBackup">バックアップ</button><button class="light" id="bRestore">復元</button></div>
   <div class="gFoot"><a class="brandLogo" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="blRow"><span class="blT">T</span><span class="blS">-SEARCH</span></span></a><div class="ver" id="gVer"></div></div>
 </div>
 
@@ -410,7 +415,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.30c';
+const VER = '2026.12.30d';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -2051,7 +2056,7 @@ $('hRoute').innerHTML = ICON_ROUTE;
 $('hMark').innerHTML = ICON_PIN.replace('width="16" height="16"', 'width="22" height="22"');
 // ガイドの「ボタンの意味」：上のバーと同じ絵を並べる
 $('hDist').innerHTML = ICON_DIST;
-$('gIcons').innerHTML = [[ICON_ROUTE, 'ルート'], [ICON_PIN, 'マーク'], [ICON_DIST, '距離'], [PEN, 'メモ'], [CAM, '写真']].map(([i, t]) => `<div><span>${i === ICON_DIST ? i : i.replace(/width="\d+" height="\d+"/, 'width="22" height="22"')}</span>${t}</div>`).join('');
+$('gIMark').innerHTML = ICON_PIN; $('gIRoute').innerHTML = ICON_ROUTE;   // ガイドの文の中の絵
 const pinDay = p => p.day ? p.day : p.at ? dstr(new Date(p.at)) : /^p\d{13}$/.test(p.id) ? dstr(new Date(+p.id.slice(1))) : p.kind === 'home' ? '2026-12-20' : null;
 const recDays = () => new Set([...days.keys(), ...[...pins.values()].map(pinDay).filter(Boolean)]);   // 記録のある日（ルート・メモ・写真・マークのどれか）
 const pinsOn = d => [...pins.values()].filter(p => pinDay(p) === d).length;
@@ -2793,9 +2798,9 @@ const inPh = () => phIdx !== null || !!gMap;
 const HELP = [
   ['#tHelp', '？', ''],
   ['#zoomNow', '倍率', '地図の倍率です\nタップで17（標準倍率）になります'],
-  ['#hRoute', 'ルート', '地図をタップして|歩いたルートを描きます'],
-  ['#hMark', 'マーク', '自宅などのマークを|地図に設定できます'],
-  ['#hDist', '距離', '地図の2か所以上をタップして|距離を測定できます'],
+  ['#hRoute', 'ルート', '地図をタップして歩いたルートを描きます'],
+  ['#hMark', 'マーク', '自宅などのマークを地図に設定できます'],
+  ['#hDist', '距離', '地図の2か所以上をタップして距離を測定できます'],
   ['#hMemo', 'メモ', 'メモを追加できます'],
   ['#hPhoto,#addPh', '写真', '写真を追加できます'],
   ['#locBtn', '現在地', '現在地を表示します'],
@@ -2804,45 +2809,45 @@ const HELP = [
   ['#dayPrev', () => inPh() ? '前の写真' : '前の記録', () => inPh() ? '前の写真を表示します' : '記録のある前の日を表示します'],
   ['#dayNext', () => inPh() ? '次の写真' : '次の記録', () => inPh() ? '次の写真を表示します' : '記録のある次の日を表示します'],
   ['#done', '完了', '移動した地点に決定します'],
-  ['#measUndo', '戻す', 'タップすると|測定地点が取り消されます'],
-  ['#measGo', '測定', '距離を測定します\n3か所以上はタップで|「2点間」と「全区間」が|切り替わります'],
-  ['#bUndo', '戻す', () => erasing ? '削除した区間を元に戻します' : 'タップすると|ルート地点が取り消されます'],
-  ['#bRedo', '進む', () => erasing ? '元に戻した区間を削除します' : 'タップすると取り消した|ルート地点が元に戻ります'],
+  ['#measUndo', '戻す', 'タップすると測定地点が取り消されます'],
+  ['#measGo', '測定', '距離を測定します\n3か所以上はタップで「2点間」と「全区間」が切り替わります'],
+  ['#bUndo', '戻す', () => erasing ? '削除した区間を元に戻します' : 'タップするとルート地点が取り消されます'],
+  ['#bRedo', '進む', () => erasing ? '元に戻した区間を削除します' : 'タップすると取り消したルート地点が元に戻ります'],
   ['#bErase', '消しゴム', 'タップした区間のルートを削除します'],
   ['#bDelDraft', '削除', '描いているルートを全て削除します'],
   ['#bFix', '決定', '描いたルートを決定します'],
-  ['#pastBtn', '踏破ルート', 'これまでに踏破した道を|緑で表示します'],
-  ['#dPlay', '再生', 'ルートを再生します\n長押しで地図が動いて|ルートを再生します'],
+  ['#pastBtn', '踏破ルート', 'これまでに踏破した道を緑で表示します'],
+  ['#dPlay', '再生', 'ルートを再生します\n長押しで地図が動いてルートを再生します'],
   ['#dPins', 'マークの数', '設定したマークの数です\nタップで一覧が表示されます'],
   ['#dKm', '距離', 'ルートの距離です'],
-  ['#dDel', 'オールクリア', 'その日のルート・メモ・写真を|全て削除します'],
+  ['#dDel', 'オールクリア', 'その日のルート・メモ・写真を全て削除します'],
   ['#memo', 'メモ', 'メモを追加できます'],
   ['#photos img,[data-g]', '写真', () => gSel || gEdit ? 'タップで写真が選択できます' : 'タップで写真が表示されます'],
   ['#tMap', '地図', '自宅を中心に地図を表示します'],
   ['#tList', '記録', '今日の記録を作成します'],
   ['#tStats', '履歴', '全記録の確認・修正・整理ができます'],
-  ['#tGuide', 'ガイド', '使用方法の解説と|データの保存・復元ができます'],
-  ['#lsDays', 'カレンダー', '日付タップで|記録の確認・修正ができます'],
+  ['#tGuide', 'ガイド', '使用方法の解説とデータの保存・復元ができます'],
+  ['#lsDays', 'カレンダー', '日付タップで記録の確認・修正ができます'],
   ['#lsPhotos', '写真', '写真の確認・整理ができます'],
   ['#lsPins', 'マーク', 'マークの確認・修正ができます'],
   ['#cPrev', '前の月', '前の月のカレンダーを表示します'],
   ['#cNext', '次の月', '次の月のカレンダーを表示します'],
-  ['.calG [data-d]', '日付', 'タップで記録が確認できます\n記録がある日には|●が表示されます'],
-  ['#lsAll', '踏破ルート', 'これまでに踏破した|全てのルートが確認できます'],
-  ['.rcM', '月の記録', 'タップでその月の|踏破ルートが表示されます'],
-  ['#lsRec', '踏破レコード', '月ごとの日数・距離・平均が|確認できます'],
+  ['.calG [data-d]', '日付', 'タップで記録が確認できます\n記録がある日には●が表示されます'],
+  ['#lsAll', '踏破ルート', 'これまでに踏破した全てのルートが確認できます'],
+  ['.rcM', '月の記録', 'タップでその月の踏破ルートが表示されます'],
+  ['#lsRec', '踏破レコード', '月ごとの日数・距離・平均が確認できます'],
   ['#ltAll', 'マーク合計', 'タップで全マークの一覧が表示されます'],
-  ['[data-lt]', b => b.textContent, b => `タップで${b.textContent}の|一覧が表示されます\n長押しで順序の変更ができます`],
+  ['[data-lt]', b => b.textContent, b => `タップで${b.textContent}の一覧が表示されます\n長押しで順序の変更ができます`],
   ['#ctNew', 'カスタムマーク', 'マークを作成できます'],
   ['[data-ct]', 'カスタムマーク', 'カスタムマークを編集します'],
   ['[data-p]', 'マーク', 'タップで詳細画面が表示されます'],
   ['#ltBack,#dmBack', '戻る', '前の画面に戻ります'],
-  ['#gName', () => gAlb ? 'アルバム' : '一覧', 'アルバムが選択できます\n各アルバムの長押しで|順序の変更ができます'],
+  ['#gName', () => gAlb ? 'アルバム' : '一覧', 'アルバムが選択できます\n各アルバムの長押しで順序の変更ができます'],
   ['[data-al]', 'アルバム', 'タップでアルバムが表示されます\n長押しで順序の変更ができます'],
   ['#gNew', () => gAlb ? '編集' : '＋アルバム', () => gAlb ? 'アルバムの編集ができます' : 'アルバムで写真の整理ができます'],
-  ['#gSel', '「写真」に保存', '選択した写真を|端末の写真アプリに保存できます'],
+  ['#gSel', '「写真」に保存', '選択した写真を端末の写真アプリに保存できます'],
   ['#gAll', '全部', '全ての写真が選択できます'],
-  ['#gSave', '保存', '選択した写真を|端末の写真アプリに保存できます'],
+  ['#gSave', '保存', '選択した写真を端末の写真アプリに保存できます'],
   ['#gStop,#alNo', 'やめる', '中止して前の画面に戻ります'],
   ['#alOk', '登録', 'アルバムを登録します'],
   ['#alDel', '削除', 'アルバムを削除します\n写真は削除されません'],
@@ -2852,7 +2857,7 @@ const HELP = [
 ];
 function helpShow(title, text, at) {
   const box = $('helpBox'), hit = $('helpHit'), H = innerHeight;
-  box.firstChild.textContent = title; box.lastChild.innerHTML = esc(text).replace('●', '<i></i>').replaceAll('|', '<wbr>'); box.style.display = 'block';
+  box.firstChild.textContent = title; box.lastChild.innerHTML = esc(text).replace('●', '<i></i>'); box.style.display = 'block';
   hit.style.display = at ? 'block' : 'none';
   if (!at) { box.style.top = Math.round((H - box.offsetHeight) / 2) + 'px'; return; }
   Object.assign(hit.style, {left: at.left - 3 + 'px', top: at.top - 3 + 'px', width: at.width + 6 + 'px', height: at.height + 6 + 'px'});
