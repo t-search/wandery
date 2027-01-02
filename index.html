@@ -415,7 +415,7 @@ nav button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px 0 var(--g)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const VER = '2026.12.30d';
+const VER = '2027.01.02';
 // アイコン右側の青いピン（現在地）。h は幅px
 const PIN_SVG = w => `<svg width="${w}" height="${Math.round(w * 4 / 3)}" viewBox="0 0 24 32"><defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db3e8"/><stop offset="1" stop-color="#3f7fc0"/></linearGradient></defs><path d="M12 1.5C6.2 1.5 1.8 5.9 1.8 11.6 1.8 19.2 12 30.5 12 30.5S22.2 19.2 22.2 11.6C22.2 5.9 17.8 1.5 12 1.5z" fill="url(#pgH)" stroke="#2f6aa6" stroke-width="1"/><circle cx="12" cy="11.4" r="4.3" fill="#fff"/></svg>`;
 const CAM = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -671,7 +671,12 @@ async function gunzipIfNeeded(buf) {
   }
   return u8;
 }
-function addTile(tx, ty, u8, z = Z, add = addEdge) {
+// 広い道：道のつながり（2つの点のキー）→ 真ん中の線から端までの長さ（m、少し余裕を足す）。端をタップしても真ん中に吸い付けるため（2027-01-02）
+// 幅員区分 rnkWidth は 2：5.5〜13m、3：13〜19.5m、4：19.5m以上
+const wide = new Map(), WIDE = {2: 8, 3: 12, 4: 17};
+const edgeKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+function addNear(p, q, w) { addEdge(p, q); if (w) wide.set(edgeKey(K(p), K(q)), w); }
+function addTile(tx, ty, u8, z = Z, add = addNear) {
   const r = new PB(u8);
   while (!r.end) {
     const t = r.varint();
@@ -689,7 +694,7 @@ function addTile(tx, ty, u8, z = Z, add = addEdge) {
     for (const f of use) for (const line of lines(f.geom)) {
       for (let i = 1; i < line.length; i++) {
         const c = clip(line[i - 1], line[i], E);
-        if (c) add(ll(c[0]), ll(c[1]));
+        if (c) add(ll(c[0]), ll(c[1]), WIDE[f.props.rnkWidth]);
       }
     }
   }
@@ -901,11 +906,10 @@ $('scAll').onclick = () => { finishDraft(); scope = 'all'; erasing = false; setP
 $('bErase').onclick = async () => { if (rd && rd.pts.length >= 2) await saveDraft(rd); rd = null; erasing = !erasing; setPainting(true); };
 
 // 道路に吸い付ける：近くの道の線分と、その上のいちばん近い点
-function snap(p) {
-  const mpp = 40075016 * Math.cos(p[0] * Math.PI / 180) / (256 * 2 ** map.getZoom());
-  return snapM(p, Math.max(6, 22 * mpp));
-}
-function snapM(p, maxM, {node, adj} = near) {
+// タップが道に吸い付く距離（m）。倍率17で約21m、19で約6m
+const snapR = lat => Math.max(6, 22 * 40075016 * Math.cos(lat * Math.PI / 180) / (256 * 2 ** map.getZoom()));
+const snap = p => snapM(p, snapR(p[0])) || snapM(p, WIDE[4], near, true);   // 近くに道が無ければ、広い道の幅の中かを見る
+function snapM(p, maxM, {node, adj} = near, inWide) {
   const c = Math.cos(p[0] * Math.PI / 180), X = q => (q[1] - p[1]) * c * 111320, Y = q => (q[0] - p[0]) * 110540;
   let best = null, bd = maxM;
   for (const [a, set] of adj) {
@@ -915,7 +919,7 @@ function snapM(p, maxM, {node, adj} = near) {
       const pb = node.get(b), dx = X(pb) - ax, dy = Y(pb) - ay, L2 = dx * dx + dy * dy;
       const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
       const d = Math.hypot(ax + t * dx, ay + t * dy);
-      if (d < bd) { bd = d; best = {a, b, pt: [pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1])]}; }
+      if (d < bd && (!inWide || d <= (wide.get(edgeKey(a, b)) || 0))) { bd = d; best = {a, b, pt: [pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1])]}; }
     }
   }
   return best;
@@ -957,8 +961,10 @@ function shortest(sa, sb, {node, adj} = near, max = 300000) {
 const r6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
 // でっぱりを取る：点を交差点の近くに打つと、横の道に少し吸い付いて「行って戻る」短い線ができる。それを消す
 // 2026-12-21：消すのは約30mまでの短いものだけ。1本道を行って同じ道を戻る散歩（長い往復）は本当に歩いた道として残す
-const SPUR_MAX = 30;
-function trimSpurs(pts) {
+// 2027-01-02：短い路地の奥までタップした往復は残す。消すのは、タップが横の道に吸い付ける長さ（倍率で変わる。点の3つ目の値 [緯度, 経度, m]）まで。
+// 前後の点が路地の入口にある（奥と入口の両方をタップした）時は、わざと入った往復とみなし、倍率に関係なく残す
+const SPUR_MAX = 30, SPUR_IN = 12;
+function trimSpurs(pts, taps = []) {
   if (!pts || pts.length < 3) return pts;
   const c = Math.cos(pts[0][0] * Math.PI / 180), X = q => q[1] * c * 111320, Y = q => q[0] * 110540;
   const dd = (p, q) => Math.hypot(X(p) - X(q), Y(p) - Y(q));
@@ -977,7 +983,9 @@ function trimSpurs(pts) {
     let k = 0, len = 0;
     while (i - k - 1 >= 0 && i + k + 1 < a.length && dd(a[i - k - 1], a[i + k + 1]) < 3) { len += dd(a[i - k - 1], a[i - k]); k++; }
     if (!k) len = Math.min(lu, lv);
-    if (len > SPUR_MAX) { i++; continue; }   // 長い往復は残す
+    const t = taps.findIndex(q => dd(q, p1) < .5), base = a[i - k] || p0;
+    const into = t >= 0 && [taps[t - 1], taps[t + 1]].some(q => q && dd(q, base) < 8);
+    if (len > Math.min(into ? SPUR_IN : SPUR_MAX, (t >= 0 && taps[t][2]) || SPUR_MAX)) { i++; continue; }   // 長い往復は残す
     if (k) a.splice(i - k + 1, 2 * k); else a.splice(i, 1);   // でっぱり（行って戻る分）を消す
     i = Math.max(1, i - k - 1);
   }
@@ -985,8 +993,8 @@ function trimSpurs(pts) {
 }
 // 線の点：区間ごとの道順（legs）があればそこから作り直す（前の版で消えた往復もここで戻る）
 function joinLegs(legs) { const pts = []; for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); } return pts; }
-function routePts(l) { const j = l.legs && l.legs.length ? joinLegs(l.legs) : []; return trimSpurs(j.length >= 2 ? j : l.pts); }
-const draftPts = d => trimSpurs(joinLegs(d.legs));
+function routePts(l) { const j = l.legs && l.legs.length ? joinLegs(l.legs) : []; return trimSpurs(j.length >= 2 ? j : l.pts, l.taps); }
+const draftPts = d => trimSpurs(joinLegs(d.legs), d.pts);
 // 同じ道を行きと帰りで逆向きに通った所（その日の線どうし）を探す：線を約4mごとに区切り、近くて向きが逆の区切りに印
 function oppositeMarks(paths) {
   const o = paths[0][0], c = Math.cos(o[0] * Math.PI / 180);
@@ -1049,7 +1057,7 @@ function drawPaths(paths, layer, ctx = [], drafts = []) {   // drafts：それ�
   paths.forEach((p, k) => { const off = offsetPath(res[k].pts, res[k].m, w * .65); L.polyline(off, LINE(w, drafts[k])).addTo(layer); if (layer === paintLayer) shownPaths.push(off); });
 }
 async function legPath(i) {   // 点 i-1 から点 i までの線
-  const a = rd.pts[i - 1], b = rd.pts[i];
+  const a = rd.pts[i - 1].slice(0, 2), b = rd.pts[i].slice(0, 2);
   if ((rd.st && rd.st[i]) || !rd.road[i - 1] || !rd.road[i]) return [a, b];   // 長押しの点へは直線
   await tilesFor(a, b);
   const sa = snap(a), sb = snap(b);
@@ -1060,7 +1068,7 @@ async function legPath(i) {   // 点 i-1 から点 i までの線
 async function placePoint(p) {   // 道路の近くなら道路の上に置く
   await loadAround(...tileXY(...p));
   const sn = snap(p);
-  return sn ? {pt: r6(sn.pt), road: true} : {pt: r6(p), road: false};
+  return sn ? {pt: [...r6(sn.pt), Math.ceil(snapR(p[0]))], road: true} : {pt: r6(p), road: false};
 }
 function drawDraft() {
   draftLayer.clearLayers();
@@ -1100,7 +1108,7 @@ async function saveDraft(d) {
   setDot(d.date, d.pts.length === 1 && !d.fixed ? {id: d.id, no: noOf(d), t: drawnAt(d), cut: !!d.cut, pt: d.pts[0], road: d.road[0], st: !!(d.st && d.st[0])} : null);
   const pts = [];
   for (const lg of d.legs) for (const q of lg || []) { const l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q); }
-  const clean = trimSpurs(pts);
+  const clean = trimSpurs(pts, d.pts);
   const day = getDay(d.date), i = day.lines.findIndex(l => l.id === d.id);
   // 区間ごとに消せるよう、タップした点（taps）と区間（legs）も残す。draft：確定前
   const line = {id: d.id, no: noOf(d), t: drawnAt(d), cut: !!d.cut, pts: clean, taps: d.pts.slice(), road: d.road.slice(), st: (d.st || []).slice(), legs: d.legs.slice(), draft: !d.fixed};
@@ -1183,9 +1191,9 @@ async function joinDay(date) {
     for (const n of ch.slice(1)) {
       const a = m.taps[m.taps.length - 1], b = n.taps[0];
       if (a[0] === b[0] && a[1] === b[1]) { m.taps.push(...n.taps.slice(1)); m.road.push(...n.road.slice(1)); m.st.push(...stOf(n).slice(1)); m.legs.push(...n.legs); }
-      else { m.taps.push(...n.taps); m.road.push(...n.road); m.st.push(true, ...stOf(n).slice(1)); m.legs.push([a, b], ...n.legs); }
+      else { m.taps.push(...n.taps); m.road.push(...n.road); m.st.push(true, ...stOf(n).slice(1)); m.legs.push([a.slice(0, 2), b.slice(0, 2)], ...n.legs); }
     }
-    m.pts = trimSpurs(joinLegs(m.legs));
+    m.pts = trimSpurs(joinLegs(m.legs), m.taps);
     return m;
   }));
   day.lines = rest.concat(merged);
@@ -1227,7 +1235,7 @@ function eraseAt(p) {
         if (b - a < 1) return;
         const legs = l.legs.slice(a, b), pts = [];
         for (const lg of legs) for (const q of lg || []) { const t = pts[pts.length - 1]; if (!t || t[0] !== q[0] || t[1] !== q[1]) pts.push(q); }
-        out.push({id: 'l' + Date.now() + out.length, no: noOf(l), t: drawnAt(l), cut: true, pts: trimSpurs(pts), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), st: (l.st || []).slice(a, b + 1), legs, draft: !!l.draft});
+        out.push({id: 'l' + Date.now() + out.length, no: noOf(l), t: drawnAt(l), cut: true, pts: trimSpurs(pts, l.taps.slice(a, b + 1)), taps: l.taps.slice(a, b + 1), road: l.road.slice(a, b + 1), st: (l.st || []).slice(a, b + 1), legs, draft: !!l.draft});
       };
       mk(0, j); mk(j + 1, l.taps.length - 1);
       day.lines.splice(best.i, 1, ...out);
